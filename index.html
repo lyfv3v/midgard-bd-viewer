@@ -206,7 +206,7 @@ var input=$("input"),statusEl=$("status"),resultEl=$("result"),linkBox=$("linkBo
 var currentDoc=null,currentCode=null,currentPacked=null,currentShortId=null;
 var SB_URL="https://wabwmoaeujohnsyiyktu.supabase.co";
 var SB_KEY="sb_publishable_19Xj1_u3oSGqsvfDlZ0ofQ_uM3Qx3p2";
-var VIEWER_URL="https://muse.ai/s/midgard-bd-cha-kan-qi-rh6xe0e3exgoxb/Dnck1s9WII71uxpp1Ej4v5k1HYMgXx-KtgPYpo1K4hg";
+var VIEWER_URL="https://lyfv3v.github.io/midgard-bd-viewer/";
 async function sbRpc(fn,body){
   var resp=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!resp.ok)throw new Error("Supabase 回覆 "+resp.status);
