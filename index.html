@@ -179,7 +179,7 @@
 <div class="wrap">
   <div class="loader">
     <div class="langbar"><button type="button" id="langZh">繁中</button><button type="button" id="langEn">English</button></div>
-    <h1>Midgard <span class="gold" id="titleSpan" data-ver="v20261217-pdf">BD 查看器</span></h1>
+    <h1>Midgard <span class="gold" id="titleSpan" data-ver="v20261217-pdftext">BD 查看器</span></h1>
     <p id="introP">貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML／PDF 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。</p>
     <div class="load-row">
       <input id="input" type="text" placeholder="貼上短碼 / 連結 / MSB1.… 完整碼" autocomplete="off" spellcheck="false">
@@ -237,7 +237,7 @@ var STR={
  totalDmg:"總傷害",dps:"每秒傷害 DPS",bestHit:"最高一擊",totalHits:"總命中",crits:"爆擊",taken:"承受傷害",healed:"回復量",hits:"擊",best:"最高",bossDmg:"Boss / MVP 傷害",takenRows:"承受傷害明細",healRows:"回復明細",times:"次",
  customOrder:"自訂順序",autoFill:"自動補位",favs:"最愛：",fav:"★ 最愛",ban:"禁用",lim:"上限 Lv ",out:"已滿／移出",gone:"已排除",
  shortNote:"短連結：朋友開連結直接睇，唔使安裝。",shortMade:"短連結已生成：朋友開連結直接睇，唔使安裝。",genShort:"生成緊短連結…",shortFail:"短連結伺服器未就緒（可能未貼 supabase_builds.sql），暫用完整資料連結（約 ",chars:" 字元）。",fullNote:"完整資料連結：成套 BD 已壓入連結（約 ",fullNote2:" 字元），唔使伺服器。連結好長，貼去聊天軟件有機會被截斷。",genFull:"生成緊完整資料連結…",copied:"連結已複製，貼畀朋友開就睇到。",copiedFull:"完整資料連結已複製（唔使伺服器都開到）。",noLink:"未有連結可以複製。",copyFail:"複製唔到，請長按／全選上面條連結手動複製。",
- loading:"載入緊",loaded:"已載入：",loadedTail:"。連結喺上面，複製畀朋友就睇到。",loadFail:"載入失敗，請再試。",unknown:"認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML／PDF 檔。",linkBd:"連結入面嘅 BD",reading:"讀緊檔案「",noBdInFile:"」入面搵唔到 BD 資料。請確認係遊戲匯出嘅 BD HTML／PDF／文字檔。",pdfNoCode:"呢個 PDF 入面搵唔到 BD 碼（MSB1／短連結／官方連結），淨係抽到下面嘅可見文字，整唔到完整配置同分享連結。想要完整 BD，請改用遊戲匯出嘅 HTML 檔，或者貼短碼／短連結。",pdfTextTitle:"PDF 入面抽到嘅文字",pdfEmpty:"（PDF 入面抽唔到文字，可能係圖片版 PDF。）",downloaded:"已下載查看器 HTML。直接用瀏覽器開，或者放上 Render / GitHub Pages，再用連結分享 BD。"},
+ loading:"載入緊",loaded:"已載入：",loadedTail:"。連結喺上面，複製畀朋友就睇到。",loadFail:"載入失敗，請再試。",unknown:"認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML／PDF 檔。",linkBd:"連結入面嘅 BD",reading:"讀緊檔案「",noBdInFile:"」入面搵唔到 BD 資料。請確認係遊戲匯出嘅 BD HTML／PDF／文字檔。",pdfNoCode:"呢個 PDF 入面搵唔到 BD 碼（MSB1／短連結／官方連結），亦抽唔到可解析嘅配置文字。請改用遊戲匯出嘅 HTML 檔，或者貼短碼／短連結。",pdfTextTitle:"PDF 入面抽到嘅文字",pdfEmpty:"（PDF 入面抽唔到文字，可能係圖片版 PDF。）",pdfParsed:"已由 PDF 文字生成 BD，短連結喺上面，複製畀朋友就睇到。",pdfParsedNote:"呢套 BD 由 PDF 可見文字解析生成（冇嵌入 BD 碼），內容以 PDF 顯示為準。",downloaded:"已下載查看器 HTML。直接用瀏覽器開，或者放上 Render / GitHub Pages，再用連結分享 BD。"},
  en:{title:"BD Viewer",intro:"Paste a BD short code (e.g. CW16EGMV), an official link, or a full BD code (MSB1.…), or drop in an HTML/PDF file exported from the game to view the full build. A share link is generated — friends open it and see the build, no game install needed.",ph:"Paste short code / link / MSB1.… full code",view:"View",example:"Load example",drop:"Drop an exported BD file (.html / .pdf / .txt / .json) here, or ",pick:"choose a file",baseLabel:"Viewer URL (fill in once after hosting on Render / GitHub Pages; the full link is built below)",linkLabel:"Link for this BD (copy it for friends — opening it shows the build)",copy:"Copy link",copyFull:"Copy full-data link",footer:"This page is a single HTML file: open it directly in a browser (file://) or host it on Render Static Site, GitHub Pages, etc. Short links (#b=XXXXXXXX) are stored in your own Supabase; the full-data link packs the whole BD into the URL — no server needed, but very long.",download:"Download this viewer (single HTML file)",overlay:"Release to load the BD file",
  gear:"Gear",skills:"Skills",copies:"Copied",pacts:"Pacts & Oaths",cards:"Cards",album:"Eternal Cards",stats:"Stats",sheet:"Panel",bonus:"Bonuses",dmg:"Damage",buffs:"Buffs",auto:"Auto-pick",
  gearH:"Gear & Potentials",skillsH:"Skills",copiesH:"Copied Skills",pactsH:"Pacts · Oaths · Pets",cardsH:"Cards This Run",albumH:"Eternal Card Album",statsH:"Stats",sheetH:"Panel Values",bonusH:"Bonus Sources",dmgH:"Damage Report",buffsH:"Food · Altars · Buffs",autoH:"Auto Skill Pick Order",
@@ -246,7 +246,7 @@ var STR={
  totalDmg:"Total damage",dps:"Damage per second (DPS)",bestHit:"Best hit",totalHits:"Total hits",crits:"Crits",taken:"Damage taken",healed:"Healing",hits:"hits",best:"best",bossDmg:"Boss / MVP damage",takenRows:"Damage taken breakdown",healRows:"Healing breakdown",times:"times",
  customOrder:"Custom order",autoFill:"Auto-fill",favs:"Favorites: ",fav:"★ Favorite",ban:"Banned",lim:"Cap Lv ",out:"Maxed / removed",gone:"Excluded",
  shortNote:"Short link: friends open it and see the build, no install needed.",shortMade:"Short link created: friends open it and see the build, no install needed.",genShort:"Creating short link…",shortFail:"Short-link server not ready (supabase_builds.sql may not be applied yet); using the full-data link for now (about ",chars:" characters).",fullNote:"Full-data link: the whole BD is packed into the URL (about ",fullNote2:" characters), no server needed. It is very long and may be truncated by chat apps.",genFull:"Creating full-data link…",copied:"Link copied — send it to friends to view the build.",copiedFull:"Full-data link copied (works without a server).",noLink:"No link to copy yet.",copyFail:"Copy failed; long-press / select the link above and copy it manually.",
- loading:"Loading ",loaded:"Loaded: ",loadedTail:". The link is above — copy it for friends.",loadFail:"Load failed, please try again.",unknown:"Could not recognize that. Paste a short code, official link, or MSB1.… full code, or drop in an exported HTML/PDF file.",linkBd:"the BD in the link",reading:"Reading file \u201c",noBdInFile:"\u201d — no BD data found in it. Make sure it is a BD HTML/PDF/text file exported from the game.",pdfNoCode:"No BD code (MSB1 / short link / official link) was found in this PDF — only the visible text below could be extracted, so a full build and share link cannot be made from it. For the full BD, use the HTML file exported from the game, or paste a short code / short link.",pdfTextTitle:"Text extracted from the PDF",pdfEmpty:"(No text could be extracted from this PDF — it may be image-only.)",downloaded:"Viewer HTML downloaded. Open it in a browser or host it on Render / GitHub Pages to share BDs by link."}
+ loading:"Loading ",loaded:"Loaded: ",loadedTail:". The link is above — copy it for friends.",loadFail:"Load failed, please try again.",unknown:"Could not recognize that. Paste a short code, official link, or MSB1.… full code, or drop in an exported HTML/PDF file.",linkBd:"the BD in the link",reading:"Reading file \u201c",noBdInFile:"\u201d — no BD data found in it. Make sure it is a BD HTML/PDF/text file exported from the game.",pdfNoCode:"No BD code (MSB1 / short link / official link) was found in this PDF — and no parseable build text was found either. Use the HTML file exported from the game, or paste a short code / short link.",pdfTextTitle:"Text extracted from the PDF",pdfEmpty:"(No text could be extracted from this PDF — it may be image-only.)",pdfParsed:"Build generated from the PDF text — copy the short link above to share it.",pdfParsedNote:"This build was parsed from the visible PDF text (no embedded BD code); content follows what the PDF shows.",downloaded:"Viewer HTML downloaded. Open it in a browser or host it on Render / GitHub Pages to share BDs by link."}
 };
 function t(k){return (STR[LANG]&&STR[LANG][k])||STR.zh[k]||k}
 function applyLang(){
@@ -744,6 +744,14 @@ function render(doc){
     autoHtml+="</div>";
   }
 
+  var textHtml="";
+  if(arr(doc.text_sections).length){
+    textHtml=doc.text_sections.map(function(sec){
+      var title=sec.title==="pdf"?t("pdfTextTitle"):(t(sec.title+"H")||sec.title);
+      var inner='<div class="grid compact">'+arr(sec.entries).map(function(c){return cardHtml(c)}).join("")+"</div>";
+      return sectionHtml("pdf-"+esc(sec.title),title,arr(sec.entries).length||null,inner);
+    }).join("");
+  }
   var sections="";
   sections+=sectionHtml("gear",t("gearH"),arr(doc.gear).length?arr(doc.gear).length+t("items"):null,addToc("gear",t("gear"),gearHtml));
   sections+=sectionHtml("skills",t("skillsH"),arr(doc.skills).length?arr(doc.skills).length+t("count"):null,addToc("skills",t("skills"),skillsHtml));
@@ -759,7 +767,8 @@ function render(doc){
   sections+=sectionHtml("auto",t("autoH"),null,addToc("auto",t("auto"),autoHtml));
 
   if(toc.length)h+='<nav class="toc">'+toc.map(function(t){return '<a href="#'+t[0]+'">'+esc(t[1])+"</a>"}).join("")+"</nav>";
-  h+=sections;
+  if(doc.pdf_source)h+='<div class="card" style="margin:12px 0"><div class="desc">'+esc(t("pdfParsedNote"))+"</div></div>";
+  h+=sections+textHtml;
   resultEl.innerHTML=h;
   resultEl.classList.add("show");
 }
@@ -938,6 +947,240 @@ function showPdfText(text){
   $("pdfBox").classList.add("show");
 }
 function hidePdfText(){$("pdfBox").classList.remove("show")}
+/* PDFTEXT-BEGIN */
+/* PDF 可見文字 -> 結構化 BD（冇 MSB1 都生成到顯示 + 短連結） */
+var PDF_HEADINGS=[
+ ["gear",["裝備與潛能","裝備","Equipment & Potentials","Equipment","Gear"]],
+ ["skills",["技能","Skills"]],
+ ["copies",["抄襲技能","Plagiarized Skills","Copied Skills"]],
+ ["pacts",["契約・誓約・寵物","契約·誓約·寵物","契約","誓約","寵物","Pacts · Oaths · Pets","Pacts","Oaths","Pets"]],
+ ["cards",["本局卡片","Run Cards","Cards"]],
+ ["album",["永恆卡片冊","永恆卡片","Eternal Card Album","Eternal Cards"]],
+ ["stats",["屬性","Stats","Attributes"]],
+ ["sheet",["面板數值","面板","Character Sheet","Sheet"]],
+ ["bonus",["加成來源","Bonus Sources","Bonuses"]],
+ ["dmg",["傷害報告","傷害","Damage Report","Damage"]],
+ ["buffs",["料理・祭壇・增益","料理·祭壇·增益","增益","Food · Altars · Buffs","Buffs"]],
+ ["auto",["自動選技順序","自動選技","Auto Skill Order","Auto Skills"]]
+];
+var PDF_SLOTS=["武器","副手","盾牌","頭部","頭飾","頭","臉部","臉","嘴部","身體","盔甲","披風","鞋子","鞋","飾品","嘴巴","鎧甲","披肩","翅膀","靈魂","戒指","項鏈","手套","Weapon","Off-hand","Shield","Head","Face","Mouth","Body","Armor","Cape","Shoes","Accessory","Ring","Necklace","Gloves"];
+function pdfCleanLine(s){
+  return String(s||"").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim();
+}
+function pdfHeadingOf(line){
+  var s=pdfCleanLine(line).replace(/[：:]\s*$/,"");
+  /* 標題後可跟數量：裝備與潛能 12件 / Skills 11 */
+  s=s.replace(/\s*\d+\s*(件|個|種|張|items?|types?|sheets?)?$/i,"").trim();
+  for(var i=0;i<PDF_HEADINGS.length;i++){
+    var names=PDF_HEADINGS[i][1];
+    for(var j=0;j<names.length;j++)if(s===names[j])return PDF_HEADINGS[i][0];
+  }
+  return null;
+}
+function pdfIsTagLine(s){
+  return /^(卡片|被動|主動|進化|技能|契約|誓約|寵物|料理|祭壇|增益|傳說|獨特|稀有|普通|Card|Passive|Active|Evolved|Skill|Pact|Oath|Pet|Food|Altar|Buff|Legendary|Unique)\s*[·・|]/.test(s)
+    ||/^(格雷的契約|Hel 契約)$/.test(s);
+}
+function pdfIsMetaLine(s){
+  return /^(鑲在|覺醒|星級|星辰|永恆卡片|目前|等級\s*[SABCDE]|★|套裝|Socketed in|Awakening|Star|Eternal|Current|Grade\s*[SABCDE]|Set\b)/i.test(s)
+    ||/^[+＋-]?\d/.test(s)&&/[％%]/.test(s)&&s.length<90;
+}
+function pdfEntryFrom(lines){
+  var e={title:"",tag:"",desc:"",lines:[],foot:[]};
+  var desc=[];
+  lines.forEach(function(s){
+    if(!e.title){e.title=s;return}
+    if(!e.tag&&pdfIsTagLine(s)){e.tag=s;return}
+    var m=s.match(/^([^：:]{1,24})[：:]\s*(.+)$/);
+    if(/^(鑲在|覺醒|星級|目前|Socketed in|Awakening|Current)/i.test(s)){e.foot.push([s]);return}
+    if(m&&!/https?/i.test(m[1])){e.lines.push([pdfCleanLine(m[1]),pdfCleanLine(m[2])]);return}
+    if(/^(永恆卡片|星辰|Eternal|Stars?)\b/i.test(s)){
+      var mm=s.match(/^(\S+)\s+(.+)$/);
+      if(mm)e.lines.push([mm[1],mm[2]]);else e.foot.push([s]);
+      return;
+    }
+    if(pdfIsMetaLine(s)&&desc.length){e.foot.push([s]);return}
+    desc.push(s);
+  });
+  e.desc=desc.join("\n");
+  if(!e.desc)delete e.desc;
+  if(!e.tag)delete e.tag;
+  if(!e.lines.length)delete e.lines;
+  if(!e.foot.length)delete e.foot;
+  return e;
+}
+/* 將一段文字切成條目：新條目 = 標題行，之後跟 tag 行（卡片・武器 / 被動・Lv n）
+   或標題本身係卡片名 / +N 裝備名 [n] / 技能名後跟 Lv */
+function pdfSplitEntries(lines,section){
+  var entries=[],cur=null;
+  function flush(){if(cur&&cur.length)entries.push(pdfEntryFrom(cur));cur=null}
+  for(var i=0;i<lines.length;i++){
+    var s=lines[i],next=lines[i+1]||"";
+    var titleLike=
+      /卡片\s*(×|x)?\s*\d*$/.test(s)||/Card\s*(×|x)?\s*\d*$/i.test(s)||
+      /^[+＋]\d+\s+.+\[\d+\]/.test(s)||
+      pdfIsTagLine(next)||
+      (section==="pacts"&&/契約$|誓約$/.test(s));
+    /* 已有條目且呢行似新標題、上一行唔係未完嘅描述，先切 */
+    if(cur&&cur.length>=2&&titleLike&&!pdfIsTagLine(s)&&!/^(鑲在|覺醒|星級|永恆|星辰|目前)/.test(s)){
+      flush();
+    }
+    if(!cur)cur=[];
+    cur.push(s);
+  }
+  flush();
+  return entries.filter(function(e){return e.title});
+}
+function pdfParseHero(lines,fileName){
+  var hero={name:"",class_name:"",title:""};
+  var fm=String(fileName||"").replace(/\.pdf$/i,"").split(/\s+-\s+/);
+  if(fm.length>=4&&/midgard/i.test(fm[0])){
+    hero.class_name=fm[1].trim();hero.name=fm[2].trim();hero.stage_name=fm.slice(3).join(" - ").trim();
+  }
+  var text=lines.join("\n");
+  var m=text.match(/(?:等級|Level)\s*[:：]?\s*Lv\.?\s*([\d,]+)/i)||text.match(/\bLv\.?\s*([\d,]+)/i);
+  if(m)hero.level=parseInt(m[1].replace(/,/g,""),10);
+  m=text.match(/(?:職業等級|Class Level)\s*[:：]?\s*([\d,]+)/i);
+  if(m)hero.class_level=parseInt(m[1].replace(/,/g,""),10);
+  m=text.match(/(?:轉生|Rebirth)\s*[:：]?\s*(\d+)/i);
+  if(m)hero.rebirth=parseInt(m[1],10);
+  /* 標題區：第一個非空行係名，第二行 title · class */
+  var head=lines.filter(function(s){return s&&!/midgard survivors/i.test(s)});
+  if(!hero.name&&head.length)hero.name=head[0].slice(0,40);
+  for(var i=0;i<Math.min(head.length,6);i++){
+    var parts=head[i].split(/\s*[·・]\s*/);
+    if(parts.length>=2&&head[i]!==hero.name&&head[i].length<60){
+      if(!hero.title)hero.title=parts[0];
+      if(!hero.class_name)hero.class_name=parts[parts.length-1];
+      break;
+    }
+  }
+  if(hero.title===hero.class_name)hero.title="";
+  return hero;
+}
+function pdfParseRun(lines){
+  var run={},text=lines.join("\n"),m;
+  m=text.match(/(地獄|Hell)\s*(\d+)/i);if(m)run.danger_name=m[1]+" "+m[2];
+  m=text.match(/(?:擊殺|Kills?)\s*[:：]?\s*([\d,]+)/i);if(m)run.kills=parseInt(m[1].replace(/,/g,""),10);
+  m=text.match(/(?:金錢|Zeny)\s*[:：]?\s*([\d,]+)/i);if(m)run.zeny=parseInt(m[1].replace(/,/g,""),10);
+  m=text.match(/MVP\s*[:：]?\s*([\d,]+)/i);if(m)run.mvps=parseInt(m[1].replace(/,/g,""),10);
+  m=text.match(/(?:誓約點|誓約|Oath)\s*[:：]?\s*(\d+)/i);if(m)run.oath=parseInt(m[1],10);
+  if(/勝利|Victory/i.test(text))run.victory=true;
+  if(/無盡|Endless/i.test(text))run.endless=true;
+  if(/狂熱|Frenzy/i.test(text))run.frenzy=true;
+  return run;
+}
+function parsePdfTextBuild(text,fileName){
+  var raw=String(text||"").slice(0,300000);
+  var lines=raw.split(/\r?\n/).map(pdfCleanLine).filter(function(s){
+    return s&&!/^https?:\/\//i.test(s)&&!/^MSB1\./.test(s);
+  });
+  if(lines.length<3)return null;
+  /* 分段 */
+  var sections={},order=[],curKey="_head";
+  sections[curKey]=[];order.push(curKey);
+  lines.forEach(function(s){
+    var h=pdfHeadingOf(s);
+    if(h){curKey=h;if(!sections[curKey]){sections[curKey]=[];order.push(curKey)}return}
+    sections[curKey].push(s);
+  });
+  var doc={lang:"zh",pdf_source:true,hero:pdfParseHero(sections._head.concat(lines.slice(0,12)),fileName),
+    run:pdfParseRun(sections._head),gear:[],skills:[],cards:[],album:[],pacts:[],buffs:[],copies:[],sheet:[],text_sections:[]};
+  if(doc.hero.stage_name){doc.run.stage_name=doc.hero.stage_name;delete doc.hero.stage_name}
+  order.forEach(function(key){
+    if(key==="_head")return;
+    var ls=sections[key];
+    if(!ls.length)return;
+    if(key==="gear"){
+      /* 裝備：slot 行開新件；鑲嵌卡片 之後係卡 */
+      var items=[],item=null,inCards=false,cardLines=null;
+      function flushCard(){
+        if(item&&cardLines&&cardLines.length)item.cards.push(pdfEntryFrom(cardLines));
+        cardLines=null;
+      }
+      function flushItem(){flushCard();if(item)items.push(item);item=null;inCards=false}
+      ls.forEach(function(s,idx){
+        var nxt=ls[idx+1]||"";
+        var slot=(PDF_SLOTS.indexOf(s)>=0&&(/^[+＋]\d+\s/.test(nxt)||/\[\d+\]\s*$/.test(nxt)||pdfIsTagLine(ls[idx+2]||"")))?s:null;
+        var sockHead=/^(鑲嵌卡片|Socketed cards?)$/i.test(s);
+        if(slot&&(ls[idx+1]||"")){flushItem();item={slot_name:slot,item:{title:""},cards:[]};return}
+        if(sockHead){inCards=true;return}
+        if(!item)item={slot_name:"",item:{title:""},cards:[]};
+        if(inCards){
+          var newCard=/卡片\s*$/.test(s)||/Card\s*$/i.test(s)||pdfIsTagLine(ls[idx+1]||"");
+          if(cardLines&&cardLines.length>=2&&newCard&&!pdfIsTagLine(s))flushCard();
+          if(!cardLines)cardLines=[];
+          cardLines.push(s);return;
+        }
+        if(!item.item.title&&!/^(鑲嵌|Socketed)/i.test(s)){item.item.title=s;return}
+        var e=pdfEntryFrom([item.item.title,s]);
+        if(e.tag&&!item.item.tag)item.item.tag=e.tag;
+        if(e.desc)item.item.desc=(item.item.desc?item.item.desc+"\n":"")+e.desc;
+        if(e.lines)item.item.lines=(item.item.lines||[]).concat(e.lines);
+        if(e.foot)item.item.foot=(item.item.foot||[]).concat(e.foot);
+      });
+      flushItem();
+      doc.gear=items.filter(function(g){return g.item.title}).map(function(g){
+        g.sockets=g.cards.length;return g;
+      });
+      return;
+    }
+    if(key==="skills"||key==="copies"){
+      var ents=pdfSplitEntries(ls,key);
+      if(key==="skills"){
+        doc.skills=ents.map(function(e){
+          var lv=null,m=(e.tag||"").match(/Lv\.?\s*(\d+)/i)||e.title.match(/\bLv\.?\s*(\d+)/i);
+          if(m)lv=parseInt(m[1],10);
+          return{lv:lv,evolved:/EX|進化|覺醒技能/.test((e.tag||"")+e.title),card:e};
+        });
+      }else doc.copies=ents;
+      return;
+    }
+    if(key==="cards"||key==="album"){
+      var list=pdfSplitEntries(ls,key).map(function(e){
+        var n=null,m=(e.tag||"").match(/[×x]\s*(\d+)/i)||e.title.match(/[×x]\s*(\d+)\s*$/i);
+        if(m)n=parseInt(m[1],10);
+        e.title=e.title.replace(/\s*[×x]\s*\d+\s*$/i,"");
+        return{n:n,card:e};
+      });
+      doc[key]=list;return;
+    }
+    if(key==="pacts"||key==="buffs"){doc[key]=pdfSplitEntries(ls,key);return}
+    if(key==="stats"||key==="sheet"||key==="bonus"||key==="dmg"||key==="auto"){
+      /* 數值段：k：v 或 k v 行入 sheet，其餘保留做文字段 */
+      var rest=[];
+      ls.forEach(function(s){
+        var m=s.match(/^([^：:]{1,30})[：:]\s*(.+)$/);
+        if(m)doc.sheet.push([pdfCleanLine(m[1]),pdfCleanLine(m[2])]);
+        else{
+          var m2=s.match(/^(\S{1,20})\s+([+＋-]?\d[\d,.]*\s*[%％]?(?:\s*\/\s*\S+)?)$/);
+          if(m2)doc.sheet.push([m2[1],m2[2]]);
+          else rest.push(s);
+        }
+      });
+      if(rest.length)doc.text_sections.push({title:key,entries:pdfSplitEntries(rest,key)});
+      return;
+    }
+    doc.text_sections.push({title:key,entries:pdfSplitEntries(ls,key)});
+  });
+  /* 冇任何已知標題：成份文字按空行/條目做文字段，照樣生成 */
+  var structured=doc.gear.length+doc.skills.length+doc.cards.length+doc.album.length+doc.pacts.length+doc.sheet.length;
+  if(!structured){
+    var body=lines.slice(0,400);
+    doc.text_sections.push({title:"pdf",entries:pdfSplitEntries(body,"pdf")});
+  }
+  if(!doc.gear.length)delete doc.gear;
+  if(!doc.skills.length)delete doc.skills;
+  if(!doc.cards.length)delete doc.cards;
+  if(!doc.album.length)delete doc.album;
+  if(!doc.pacts.length)delete doc.pacts;
+  if(!doc.buffs.length)delete doc.buffs;
+  if(!doc.copies.length)delete doc.copies;
+  if(!doc.sheet.length)delete doc.sheet;
+  if(!doc.text_sections.length)delete doc.text_sections;
+  return doc;
+}
+/* PDFTEXT-END */
 async function loadPdfFile(file){
   var text=await pdfExtractText(file);
   var found=findInPdfText(text);
@@ -955,6 +1198,13 @@ async function loadPdfFile(file){
   if(found){
     hidePdfText();
     await loadFound(found,file.name);
+    return;
+  }
+  var parsed=parsePdfTextBuild(text,file.name);
+  if(parsed){
+    hidePdfText();
+    await loadFound({type:"json",value:parsed},file.name);
+    setStatus(t("pdfParsed"),"ok");
     return;
   }
   showPdfText(text);
