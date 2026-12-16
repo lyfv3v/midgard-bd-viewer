@@ -45,6 +45,10 @@
   #status.err{color:var(--red)}
   #status.ok{color:var(--green)}
   #status.busy{color:var(--gold)}
+  .pdfbox{margin-top:12px;background:#0a1428;border:1px solid var(--line-soft);border-radius:10px;padding:12px;display:none}
+  .pdfbox.show{display:block}
+  .pdfbox h3{margin:0 0 8px;font-size:14px;color:var(--gold)}
+  .pdfbox pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6;color:var(--text);max-height:420px;overflow:auto}
   /* ---- 連結區 ---- */
   .linkbox{margin-top:12px;background:#0a1428;border:1px solid var(--line-soft);border-radius:10px;padding:12px;display:none}
   .linkbox.show{display:block}
@@ -175,18 +179,19 @@
 <div class="wrap">
   <div class="loader">
     <div class="langbar"><button type="button" id="langZh">繁中</button><button type="button" id="langEn">English</button></div>
-    <h1>Midgard <span class="gold" id="titleSpan" data-ver="v20261216d-nocardimg">BD 查看器</span></h1>
-    <p id="introP">貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。</p>
+    <h1>Midgard <span class="gold" id="titleSpan" data-ver="v20261217-pdf">BD 查看器</span></h1>
+    <p id="introP">貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML／PDF 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。</p>
     <div class="load-row">
       <input id="input" type="text" placeholder="貼上短碼 / 連結 / MSB1.… 完整碼" autocomplete="off" spellcheck="false">
       <button class="btn primary" id="goBtn" type="button">查看</button>
       <button class="btn" id="exampleBtn" type="button">載入範例</button>
     </div>
     <div class="drop" id="dropZone">
-      <span id="dropText">將匯出嘅 BD 檔案（.html / .txt / .json）拖到呢度，或者</span><button type="button" id="pickBtn">揀檔案</button>
-      <input type="file" id="fileInput" accept=".html,.htm,.txt,.json" hidden>
+      <span id="dropText">將匯出嘅 BD 檔案（.html / .pdf / .txt / .json）拖到呢度，或者</span><button type="button" id="pickBtn">揀檔案</button>
+      <input type="file" id="fileInput" accept=".html,.htm,.txt,.json,.pdf,application/pdf" hidden>
     </div>
     <div id="status" role="status"></div>
+    <div class="pdfbox" id="pdfBox"><h3 id="pdfTitle"></h3><pre id="pdfText"></pre></div>
     <div class="linkbox" id="linkBox">
       <label for="baseIn" id="baseLabel">查看器網址（放上 Render / GitHub Pages 之後填一次，下面即刻拼成完整連結）</label>
       <div class="link-row" style="margin-bottom:8px">
@@ -224,7 +229,7 @@ var VIEWER_URL="https://lyfv3v.github.io/midgard-bd-viewer/";
 var currentRawDoc=null,embeddedIcons={};
 var LANG=(function(){try{var q=new URLSearchParams(location.search).get("lang");if(q==="en"||q==="zh")return q;var s=localStorage.getItem("bd-viewer-lang");if(s==="en"||s==="zh")return s}catch(e){}return "zh"})();
 var STR={
- zh:{title:"BD 查看器",intro:"貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。",ph:"貼上短碼 / 連結 / MSB1.… 完整碼",view:"查看",example:"載入範例",drop:"將匯出嘅 BD 檔案（.html / .txt / .json）拖到呢度，或者",pick:"揀檔案",baseLabel:"查看器網址（放上 Render / GitHub Pages 之後填一次，下面即刻拼成完整連結）",linkLabel:"呢套 BD 嘅連結（複製畀朋友，開連結直接睇）",copy:"複製連結",copyFull:"複製完整資料連結",footer:"呢頁係一個單一 HTML 檔：可以直接用瀏覽器開（file://），或者放上 Render Static Site、GitHub Pages 等靜態 hosting，朋友用連結就開到。短連結（#b=XXXXXXXX）存喺自己 Supabase，朋友開連結直接睇；「完整資料連結」將成套 BD 壓入連結，唔使伺服器但好長。",download:"下載呢個查看器（單一 HTML 檔）",overlay:"放開以載入 BD 檔案",
+ zh:{title:"BD 查看器",intro:"貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML／PDF 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。",ph:"貼上短碼 / 連結 / MSB1.… 完整碼",view:"查看",example:"載入範例",drop:"將匯出嘅 BD 檔案（.html / .pdf / .txt / .json）拖到呢度，或者",pick:"揀檔案",baseLabel:"查看器網址（放上 Render / GitHub Pages 之後填一次，下面即刻拼成完整連結）",linkLabel:"呢套 BD 嘅連結（複製畀朋友，開連結直接睇）",copy:"複製連結",copyFull:"複製完整資料連結",footer:"呢頁係一個單一 HTML 檔：可以直接用瀏覽器開（file://），或者放上 Render Static Site、GitHub Pages 等靜態 hosting，朋友用連結就開到。短連結（#b=XXXXXXXX）存喺自己 Supabase，朋友開連結直接睇；「完整資料連結」將成套 BD 壓入連結，唔使伺服器但好長。",download:"下載呢個查看器（單一 HTML 檔）",overlay:"放開以載入 BD 檔案",
  gear:"裝備",skills:"技能",copies:"抄襲",pacts:"契約誓約",cards:"卡片",album:"永恆卡",stats:"屬性",sheet:"面板",bonus:"加成",dmg:"傷害",buffs:"增益",auto:"自動選技",
  gearH:"裝備與潛能",skillsH:"技能",copiesH:"抄襲技能",pactsH:"契約・誓約・寵物",cardsH:"本局卡片",albumH:"永恆卡片冊",statsH:"屬性",sheetH:"面板數值",bonusH:"加成來源",dmgH:"傷害報告",buffsH:"料理・祭壇・增益",autoH:"自動選技順序",
  items:"件",count:"個",types:"種",sheets:"張",unnamed:"未命名角色",level:"等級",classLevel:"職業等級",rebirth:"轉生",tower:"塔 第",floor:"層",frenzy:"狂熱模式",endless:"無盡模式",festival:"節慶",light:"光明路線",dark:"黑暗路線",party:"人隊伍",win:"勝利",lose:"敗北",version:"版本",time:"時間",kills:"擊殺",zeny:"金錢",oath:"誓約",death:"死因",
@@ -232,8 +237,8 @@ var STR={
  totalDmg:"總傷害",dps:"每秒傷害 DPS",bestHit:"最高一擊",totalHits:"總命中",crits:"爆擊",taken:"承受傷害",healed:"回復量",hits:"擊",best:"最高",bossDmg:"Boss / MVP 傷害",takenRows:"承受傷害明細",healRows:"回復明細",times:"次",
  customOrder:"自訂順序",autoFill:"自動補位",favs:"最愛：",fav:"★ 最愛",ban:"禁用",lim:"上限 Lv ",out:"已滿／移出",gone:"已排除",
  shortNote:"短連結：朋友開連結直接睇，唔使安裝。",shortMade:"短連結已生成：朋友開連結直接睇，唔使安裝。",genShort:"生成緊短連結…",shortFail:"短連結伺服器未就緒（可能未貼 supabase_builds.sql），暫用完整資料連結（約 ",chars:" 字元）。",fullNote:"完整資料連結：成套 BD 已壓入連結（約 ",fullNote2:" 字元），唔使伺服器。連結好長，貼去聊天軟件有機會被截斷。",genFull:"生成緊完整資料連結…",copied:"連結已複製，貼畀朋友開就睇到。",copiedFull:"完整資料連結已複製（唔使伺服器都開到）。",noLink:"未有連結可以複製。",copyFail:"複製唔到，請長按／全選上面條連結手動複製。",
- loading:"載入緊",loaded:"已載入：",loadedTail:"。連結喺上面，複製畀朋友就睇到。",loadFail:"載入失敗，請再試。",unknown:"認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML 檔。",linkBd:"連結入面嘅 BD",reading:"讀緊檔案「",noBdInFile:"」入面搵唔到 BD 資料。請確認係遊戲匯出嘅 BD HTML／文字檔。",downloaded:"已下載查看器 HTML。直接用瀏覽器開，或者放上 Render / GitHub Pages，再用連結分享 BD。"},
- en:{title:"BD Viewer",intro:"Paste a BD short code (e.g. CW16EGMV), an official link, or a full BD code (MSB1.…), or drop in an HTML file exported from the game to view the full build. A share link is generated — friends open it and see the build, no game install needed.",ph:"Paste short code / link / MSB1.… full code",view:"View",example:"Load example",drop:"Drop an exported BD file (.html / .txt / .json) here, or ",pick:"choose a file",baseLabel:"Viewer URL (fill in once after hosting on Render / GitHub Pages; the full link is built below)",linkLabel:"Link for this BD (copy it for friends — opening it shows the build)",copy:"Copy link",copyFull:"Copy full-data link",footer:"This page is a single HTML file: open it directly in a browser (file://) or host it on Render Static Site, GitHub Pages, etc. Short links (#b=XXXXXXXX) are stored in your own Supabase; the full-data link packs the whole BD into the URL — no server needed, but very long.",download:"Download this viewer (single HTML file)",overlay:"Release to load the BD file",
+ loading:"載入緊",loaded:"已載入：",loadedTail:"。連結喺上面，複製畀朋友就睇到。",loadFail:"載入失敗，請再試。",unknown:"認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML／PDF 檔。",linkBd:"連結入面嘅 BD",reading:"讀緊檔案「",noBdInFile:"」入面搵唔到 BD 資料。請確認係遊戲匯出嘅 BD HTML／PDF／文字檔。",pdfNoCode:"呢個 PDF 入面搵唔到 BD 碼（MSB1／短連結／官方連結），淨係抽到下面嘅可見文字，整唔到完整配置同分享連結。想要完整 BD，請改用遊戲匯出嘅 HTML 檔，或者貼短碼／短連結。",pdfTextTitle:"PDF 入面抽到嘅文字",pdfEmpty:"（PDF 入面抽唔到文字，可能係圖片版 PDF。）",downloaded:"已下載查看器 HTML。直接用瀏覽器開，或者放上 Render / GitHub Pages，再用連結分享 BD。"},
+ en:{title:"BD Viewer",intro:"Paste a BD short code (e.g. CW16EGMV), an official link, or a full BD code (MSB1.…), or drop in an HTML/PDF file exported from the game to view the full build. A share link is generated — friends open it and see the build, no game install needed.",ph:"Paste short code / link / MSB1.… full code",view:"View",example:"Load example",drop:"Drop an exported BD file (.html / .pdf / .txt / .json) here, or ",pick:"choose a file",baseLabel:"Viewer URL (fill in once after hosting on Render / GitHub Pages; the full link is built below)",linkLabel:"Link for this BD (copy it for friends — opening it shows the build)",copy:"Copy link",copyFull:"Copy full-data link",footer:"This page is a single HTML file: open it directly in a browser (file://) or host it on Render Static Site, GitHub Pages, etc. Short links (#b=XXXXXXXX) are stored in your own Supabase; the full-data link packs the whole BD into the URL — no server needed, but very long.",download:"Download this viewer (single HTML file)",overlay:"Release to load the BD file",
  gear:"Gear",skills:"Skills",copies:"Copied",pacts:"Pacts & Oaths",cards:"Cards",album:"Eternal Cards",stats:"Stats",sheet:"Panel",bonus:"Bonuses",dmg:"Damage",buffs:"Buffs",auto:"Auto-pick",
  gearH:"Gear & Potentials",skillsH:"Skills",copiesH:"Copied Skills",pactsH:"Pacts · Oaths · Pets",cardsH:"Cards This Run",albumH:"Eternal Card Album",statsH:"Stats",sheetH:"Panel Values",bonusH:"Bonus Sources",dmgH:"Damage Report",buffsH:"Food · Altars · Buffs",autoH:"Auto Skill Pick Order",
  items:" pieces",count:"",types:" types",sheets:" cards",unnamed:"Unnamed character",level:"Level",classLevel:"Class level",rebirth:"Rebirth",tower:"Tower floor",floor:"",frenzy:"Frenzy mode",endless:"Endless mode",festival:"Festival",light:"Light route",dark:"Dark route",party:"-player party",win:"Victory",lose:"Defeat",version:"Version",time:"Time",kills:"Kills",zeny:"Zeny",oath:"Oath",death:"Cause of death",
@@ -241,7 +246,7 @@ var STR={
  totalDmg:"Total damage",dps:"Damage per second (DPS)",bestHit:"Best hit",totalHits:"Total hits",crits:"Crits",taken:"Damage taken",healed:"Healing",hits:"hits",best:"best",bossDmg:"Boss / MVP damage",takenRows:"Damage taken breakdown",healRows:"Healing breakdown",times:"times",
  customOrder:"Custom order",autoFill:"Auto-fill",favs:"Favorites: ",fav:"★ Favorite",ban:"Banned",lim:"Cap Lv ",out:"Maxed / removed",gone:"Excluded",
  shortNote:"Short link: friends open it and see the build, no install needed.",shortMade:"Short link created: friends open it and see the build, no install needed.",genShort:"Creating short link…",shortFail:"Short-link server not ready (supabase_builds.sql may not be applied yet); using the full-data link for now (about ",chars:" characters).",fullNote:"Full-data link: the whole BD is packed into the URL (about ",fullNote2:" characters), no server needed. It is very long and may be truncated by chat apps.",genFull:"Creating full-data link…",copied:"Link copied — send it to friends to view the build.",copiedFull:"Full-data link copied (works without a server).",noLink:"No link to copy yet.",copyFail:"Copy failed; long-press / select the link above and copy it manually.",
- loading:"Loading ",loaded:"Loaded: ",loadedTail:". The link is above — copy it for friends.",loadFail:"Load failed, please try again.",unknown:"Could not recognize that. Paste a short code, official link, or MSB1.… full code, or drop in an exported HTML file.",linkBd:"the BD in the link",reading:"Reading file \u201c",noBdInFile:"\u201d — no BD data found in it. Make sure it is a BD HTML/text file exported from the game.",downloaded:"Viewer HTML downloaded. Open it in a browser or host it on Render / GitHub Pages to share BDs by link."}
+ loading:"Loading ",loaded:"Loaded: ",loadedTail:". The link is above — copy it for friends.",loadFail:"Load failed, please try again.",unknown:"Could not recognize that. Paste a short code, official link, or MSB1.… full code, or drop in an exported HTML/PDF file.",linkBd:"the BD in the link",reading:"Reading file \u201c",noBdInFile:"\u201d — no BD data found in it. Make sure it is a BD HTML/PDF/text file exported from the game.",pdfNoCode:"No BD code (MSB1 / short link / official link) was found in this PDF — only the visible text below could be extracted, so a full build and share link cannot be made from it. For the full BD, use the HTML file exported from the game, or paste a short code / short link.",pdfTextTitle:"Text extracted from the PDF",pdfEmpty:"(No text could be extracted from this PDF — it may be image-only.)",downloaded:"Viewer HTML downloaded. Open it in a browser or host it on Render / GitHub Pages to share BDs by link."}
 };
 function t(k){return (STR[LANG]&&STR[LANG][k])||STR.zh[k]||k}
 function applyLang(){
@@ -253,7 +258,7 @@ function applyLang(){
   $("baseLabel").textContent=t("baseLabel");$("linkLabel").textContent=t("linkLabel");
   $("copyBtn").textContent=t("copy");$("copyFullBtn").textContent=t("copyFull");
   $("footerText").textContent=t("footer");$("downloadBtn").textContent=t("download");
-  $("overlay").textContent=t("overlay");
+  $("overlay").textContent=t("overlay");$("pdfTitle").textContent=t("pdfTextTitle");
   $("langZh").classList.toggle("on",LANG==="zh");$("langEn").classList.toggle("on",LANG==="en");
 }
 function setLang(l){
@@ -792,10 +797,176 @@ input.addEventListener("paste",function(){
 $("exampleBtn").addEventListener("click",function(){input.value="CW16EGMV";loadText("CW16EGMV")});
 
 /* 檔案拖放 */
+
+/* ---------- PDF 匯入 ---------- */
+var pdfJsPromise=null;
+function loadPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  if(pdfJsPromise)return pdfJsPromise;
+  pdfJsPromise=new Promise(function(resolve,reject){
+    var sc=document.createElement("script");
+    sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    sc.onload=function(){
+      try{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}catch(e){}
+      resolve(window.pdfjsLib);
+    };
+    sc.onerror=function(){pdfJsPromise=null;reject(new Error("pdf.js load failed"))};
+    document.head.appendChild(sc);
+  });
+  return pdfJsPromise;
+}
+async function pdfExtractPdfJs(buf){
+  var lib=await loadPdfJs();
+  var doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;
+  var parts=[];
+  try{
+    var md=await doc.getMetadata();
+    if(md&&md.info){["Title","Subject","Keywords","Creator"].forEach(function(k){if(md.info[k])parts.push(String(md.info[k]))})}
+  }catch(e){}
+  for(var i=1;i<=doc.numPages;i++){
+    var page=await doc.getPage(i);
+    var tc=await page.getTextContent();
+    var line="";
+    tc.items.forEach(function(it){
+      line+=it.str+(it.hasEOL?"\n":" ");
+    });
+    parts.push(line);
+    try{
+      var anns=await page.getAnnotations();
+      anns.forEach(function(a){if(a&&a.url)parts.push(a.url)});
+    }catch(e){}
+  }
+  return parts.join("\n");
+}
+function pdfUnescapeStr(x){
+  return x.replace(/\\(n|r|t|b|f|\(|\)|\\|[0-7]{1,3})/g,function(m,g){
+    if(g==="n")return "\n";if(g==="r")return "\r";if(g==="t")return "\t";
+    if(g==="b")return "\b";if(g==="f")return "\f";
+    if(g==="("||g===")"||g==="\\")return g;
+    return String.fromCharCode(parseInt(g,8));
+  });
+}
+function pdfHexToText(hex){
+  hex=hex.replace(/\s+/g,"");
+  if(hex.length%2)hex+="0";
+  var bytes=[];
+  for(var i=0;i<hex.length;i+=2)bytes.push(parseInt(hex.substr(i,2),16));
+  if(bytes.length>=2&&bytes[0]===0xFE&&bytes[1]===0xFF){
+    var out="";
+    for(var j=2;j+1<bytes.length;j+=2)out+=String.fromCharCode((bytes[j]<<8)|bytes[j+1]);
+    return out;
+  }
+  return bytes.map(function(b){return String.fromCharCode(b)}).join("");
+}
+async function pdfInflate(bytes,format){
+  var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function pdfExtractFallback(buf){
+  var bytes=new Uint8Array(buf);
+  var raw="";
+  for(var i=0;i<bytes.length;i+=0x8000)raw+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  var parts=[];
+  /* metadata 等未壓縮字串 + 連結 */
+  var sm,sre=/\((?:\\.|[^\\()])*\)/g;
+  while((sm=sre.exec(raw))!==null){var v=pdfUnescapeStr(sm[0].slice(1,-1));var ok=v.replace(/[^\x20-\x7E\u3000-\u9FFF\uF900-\uFAFF]/g,"");if(v.trim()&&ok.length>=v.length*0.85)parts.push(v)}
+  var urls=raw.match(/https?:\/\/[^\s<>"')\]]+/g);
+  if(urls)parts.push(urls.join("\n"));
+  var re=/stream\r?\n([\s\S]*?)\r?\nendstream/g,m;
+  while((m=re.exec(raw))!==null){
+    var start=m.index+m[0].indexOf(m[1]);
+    var chunk=bytes.subarray(start,start+m[1].length);
+    var inflated=null;
+    for(var f=0;f<2&&!inflated;f++){
+      try{inflated=await pdfInflate(chunk,f===0?"deflate":"deflate-raw")}catch(e){}
+    }
+    if(!inflated)continue;
+    var txt="";
+    for(var j=0;j<inflated.length;j+=0x8000)txt+=String.fromCharCode.apply(null,inflated.subarray(j,j+0x8000));
+    var strs=[];
+    sre.lastIndex=0;
+    while((sm=sre.exec(txt))!==null)strs.push(pdfUnescapeStr(sm[0].slice(1,-1)));
+    var hre=/<([0-9A-Fa-f\s]{4,})>/g;
+    while((sm=hre.exec(txt))!==null){try{strs.push(pdfHexToText(sm[1]))}catch(e){}}
+    if(strs.length)parts.push(strs.join(" "));
+    var u2=txt.match(/https?:\/\/[^\s<>"')\]]+/g);
+    if(u2)parts.push(u2.join("\n"));
+  }
+  return parts.join("\n");
+}
+async function pdfExtractText(file){
+  var buf=await file.arrayBuffer();
+  try{
+    var t1=await pdfExtractPdfJs(buf);
+    if(t1&&t1.trim())return t1;
+  }catch(e){}
+  return await pdfExtractFallback(buf);
+}
+/* 喺 PDF 文字入面搵 BD：短連結 / MSB1（可跨行）/ 連結 / 官方短碼 */
+function findInPdfText(text){
+  if(!text)return null;
+  var m=text.match(/#b=([A-Za-z0-9]{8})\b/)||text.match(/\bb=([A-Za-z0-9]{8})\b/);
+  if(m)return{type:"short",value:m[1]};
+  var ms=text.match(/MSB1\.[A-Za-z0-9_-]+(?:[ \t\r\n]+[A-Za-z0-9_-]+)*/g);
+  if(ms){
+    var cands=[];
+    ms.forEach(function(hit){
+      var chunks=hit.slice(5).split(/\s+/).filter(Boolean);
+      for(var n=chunks.length;n>=1;n--){
+        var c="MSB1."+chunks.slice(0,n).join("");
+        if(c.length>25&&cands.indexOf(c)<0)cands.push(c);
+      }
+    });
+    cands.sort(function(a,b){return b.length-a.length});
+    if(cands.length)return{type:"packedCandidates",values:cands.slice(0,40)};
+  }
+  var urls=text.match(/https?:\/\/[^\s<>"')\]]+/g)||[];
+  for(var i=0;i<urls.length;i++){
+    var f=extract(urls[i]);
+    if(f)return f;
+  }
+  m=text.match(/\/b\/([A-Za-z0-9]{6,12})\b/)||text.match(/build\/#\/?([A-Za-z0-9]{6,12})\b/);
+  if(m)return{type:"code",value:m[1].toUpperCase()};
+  m=text.match(/(?:BD|build|短碼|code)[^A-Za-z0-9]{0,12}([A-Z0-9]{8})\b/i);
+  if(m)return{type:"code",value:m[1].toUpperCase()};
+  return null;
+}
+function showPdfText(text){
+  var clean=String(text||"").replace(/https?:\/\/[^\s]+/g," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+  $("pdfTitle").textContent=t("pdfTextTitle");
+  $("pdfText").textContent=clean?clean.slice(0,12000):t("pdfEmpty");
+  $("pdfBox").classList.add("show");
+}
+function hidePdfText(){$("pdfBox").classList.remove("show")}
+async function loadPdfFile(file){
+  var text=await pdfExtractText(file);
+  var found=findInPdfText(text);
+  if(found&&found.type==="packedCandidates"){
+    for(var i=0;i<found.values.length;i++){
+      try{
+        await decodePacked(found.values[i]);
+        hidePdfText();
+        await loadFound({type:"packed",value:found.values[i]},file.name);
+        return;
+      }catch(e){}
+    }
+    found=null;
+  }
+  if(found){
+    hidePdfText();
+    await loadFound(found,file.name);
+    return;
+  }
+  showPdfText(text);
+  setStatus(t("pdfNoCode"),"err");
+}
+
 async function loadFile(file){
   if(!file)return;
   setStatus(t("reading")+file.name+"…","busy");
   try{
+    if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){await loadPdfFile(file);return}
+    hidePdfText();
     var text=await file.text();
     var im=text.match(/window\.__ICONS__\s*=\s*(\{[\s\S]*?\});/);
     if(im){try{embeddedIcons=JSON.parse(im[1])||{}}catch(e){}}
