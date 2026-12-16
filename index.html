@@ -160,7 +160,10 @@
   img.ic{width:32px;height:32px;object-fit:contain;vertical-align:-8px;margin-right:8px}
   img.ic.card{width:30px;height:40px;object-fit:cover;border-radius:3px}
   img.ic.sm{width:22px;height:22px;vertical-align:-5px}
-  img.ic.card.sm{width:18px;height:24px}
+  img.ic.card.sm{width:36px;height:48px;flex:0 0 auto;border:1px solid var(--gold-dim)}
+  img.ic.card.lg{width:54px;height:72px;flex:0 0 auto;border:1px solid var(--gold-dim)}
+  .sock-head{display:flex;gap:12px;align-items:center;margin:4px 0 8px}
+  .sock-head .title{font-size:17px;font-weight:800;color:#ffe9b0}
   .overlay{position:fixed;inset:0;background:rgba(10,17,32,.88);display:none;align-items:center;justify-content:center;z-index:50;font-size:20px;font-weight:700;color:var(--gold);border:3px dashed var(--gold);pointer-events:none}
   .overlay.show{display:flex}
   @media print{.loader,nav.toc,footer{display:none}body{background:#fff;color:#000}}
@@ -261,10 +264,11 @@ function setLang(l){
 $("langZh").addEventListener("click",function(){setLang("zh")});
 $("langEn").addEventListener("click",function(){setLang("en")});
 function iconHtml(c,small){
+  if(isObj(c)&&(!c.icon||__ICON_MAP__[c.icon]==null)&&c.title){var alias={'塔納托斯的記憶卡片':'cards/thanatos_card','Memory of Thanatos Card':'cards/thanatos_card'};if(alias[c.title])c=Object.assign({},c,{icon:alias[c.title]})}
   if(!isObj(c)||!c.icon||!/^(item_icons|skill_icons|job_icons|element_icons|cards)\/[\w@.-]+$/.test(c.icon))return"";
   var card=c.icon.indexOf("cards/")===0;
   var src=embeddedIcons[c.icon]||(__ICON_MAP__[c.icon]!=null?__ICON_BLOBS__[__ICON_MAP__[c.icon]]:("icons/"+c.icon+".png"));
-  return '<img class="ic'+(card?" card":"")+(small?" sm":"")+'" src="'+esc(src)+'" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">';
+  return '<img class="ic'+(card?" card":"")+(small==="lg"?" lg":small?" sm":"")+'" src="'+esc(src)+'" alt="" decoding="async" onerror="this.style.display=\'none\'">';
 }
 async function sbRpc(fn,body){
   var resp=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -507,7 +511,7 @@ function cardHtml(c,extraBadge){
   var rim=rimColor(c.rim);
   var h='<article class="card"'+(rim?' style="border-top:3px solid '+rim+'"':"")+">";
   if(c.tag)h+='<div class="tag">'+esc(c.tag)+"</div>";
-  h+='<div class="title">'+iconHtml(c)+esc(c.title||"—")+(extraBadge||"")+"</div>";
+  h+='<div class="title">'+iconHtml(c,c.icon&&c.icon.indexOf('cards/')===0?'lg':false)+esc(c.title||"—")+(extraBadge||"")+"</div>";
   if(c.desc)h+='<div class="desc">'+esc(c.desc)+"</div>";
   h+=linesHtml(c.lines)+chipsHtml(c.chips)+footHtml(c.foot)+setHtml(c.set);
   return h+"</article>";
@@ -580,6 +584,7 @@ function render(doc){
         s+=cards.map(function(c){
           if(!isObj(c))return"";
           return '<details class="sock"><summary>'+iconHtml(c,true)+esc(c.title||t("cardFallback"))+'</summary><div class="inner">'
+            +'<div class="sock-head">'+iconHtml(c,"lg")+'<div class="title">'+esc(c.title||t("cardFallback"))+'</div></div>'
             +(c.tag?'<div class="tag">'+esc(c.tag)+"</div>":"")
             +(c.desc?'<div class="desc">'+esc(c.desc)+"</div>":"")
             +linesHtml(c.lines)+chipsHtml(c.chips)+footHtml(c.foot)+setHtml(c.set)
