@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Midgard BD 查看器</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#0a1120; --bg2:#0d1628; --panel:#111c33; --panel2:#0f1930;
+    --line:#2b4a7a; --line-soft:#1d3357; --text:#e6ecf8; --muted:#93a4c4;
+    --gold:#e8b64c; --gold-dim:#b98a2e; --blue:#7fb0ff; --green:#5fce8a;
+    --red:#ff7a72; --chip:#16263f;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 50% -200px,#16294d 0%,var(--bg) 60%);
+    color:var(--text); min-height:100vh;
+    font-family:"PingFang TC","PingFang HK","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  button{font:inherit;cursor:pointer;min-height:40px}
+  /* ---- 輸入區 ---- */
+  .loader{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:16px}
+  .loader h1{font-size:20px;margin:0 0 4px;letter-spacing:.02em}
+  .loader h1 .gold{color:var(--gold)}
+  .loader p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.6}
+  .load-row{display:flex;gap:10px;flex-wrap:wrap}
+  #input{flex:1 1 320px;min-height:44px;background:#0a1428;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font-size:15px}
+  #input:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .btn{background:#1b3560;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 18px;font-weight:600}
+  .btn:hover{background:#234372}
+  .btn.primary{background:linear-gradient(180deg,#8a6414,#6d4e0e);border-color:var(--gold-dim);color:#ffe9b0}
+  .btn.primary:hover{background:linear-gradient(180deg,#a2761a,#7d5a10)}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .drop{margin-top:12px;border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:14px;transition:background .15s,border-color .15s}
+  .drop.over{background:#16294d;border-color:var(--gold);color:var(--text)}
+  .drop button{background:none;border:none;color:var(--blue);text-decoration:underline;padding:4px 6px;min-height:36px;font-size:14px}
+  #status{margin-top:10px;font-size:14px;min-height:20px}
+  #status.err{color:var(--red)}
+  #status.ok{color:var(--green)}
+  #status.busy{color:var(--gold)}
+  /* ---- 連結區 ---- */
+  .linkbox{margin-top:12px;background:#0a1428;border:1px solid var(--line-soft);border-radius:10px;padding:12px;display:none}
+  .linkbox.show{display:block}
+  .linkbox label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .link-row{display:flex;gap:8px;flex-wrap:wrap}
+  #linkOut{flex:1 1 280px;min-height:40px;background:#0d1930;border:1px solid var(--line-soft);border-radius:8px;color:var(--blue);padding:8px 10px;font-size:13px}
+  .link-note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.6}
+  /* ---- 內容 ---- */
+  #result{display:none;margin-top:18px}
+  #result.show{display:block}
+  .hero{background:linear-gradient(180deg,#14264a,var(--panel2));border:1px solid var(--gold-dim);border-radius:14px;padding:20px}
+  .hero .name{font-size:clamp(26px,5vw,38px);font-weight:800;margin:0;line-height:1.2}
+  .hero .sub{color:var(--gold);font-size:17px;margin-top:4px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{background:var(--chip);border:1px solid var(--line-soft);border-radius:999px;padding:5px 12px;font-size:13.5px}
+  .chip b{color:var(--gold);font-weight:700}
+  .chip.win{border-color:#2e7d4f;color:var(--green);font-weight:700}
+  .chip.lose{border-color:#8a3a36;color:var(--red);font-weight:700}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+  nav.toc a{color:var(--blue);text-decoration:none;border:1px solid var(--line-soft);background:var(--panel2);border-radius:999px;padding:8px 14px;font-size:14px;min-height:36px;display:inline-flex;align-items:center}
+  nav.toc a:hover{border-color:var(--line);color:var(--text)}
+  section{margin-top:26px;scroll-margin-top:14px}
+  section>h2{font-size:19px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line-soft);color:#fff}
+  section>h2 .count{color:var(--muted);font-size:14px;font-weight:400;margin-left:6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+  .grid.compact{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  @media(max-width:560px){.grid,.grid.compact{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line-soft);border-radius:12px;padding:14px}
+  .card .tag{font-size:12px;color:var(--muted);letter-spacing:.04em}
+  .card .title{font-size:17px;font-weight:700;margin:2px 0 6px;line-height:1.35}
+  .card .desc{font-size:14px;line-height:1.65;color:#cfdaf0;white-space:pre-wrap}
+  .lines{margin-top:10px;display:grid;gap:4px}
+  .lines .row{display:flex;justify-content:space-between;gap:14px;font-size:14px;border-top:1px dotted var(--line-soft);padding-top:4px}
+  .lines .k{color:var(--muted)}
+  .lines .v{color:var(--gold);font-weight:600;text-align:right}
+  .foot{margin-top:10px;font-size:13.5px;line-height:1.65;color:#d8c491;white-space:pre-wrap}
+  .tagchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tagchip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:#cfe0ff;background:#101f3a}
+  .setbox{margin-top:12px;background:#0a1428;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px}
+  .setbox .setname{font-weight:700;color:var(--gold)}
+  .setbox .setdesc{font-size:13.5px;line-height:1.6;color:#cfdaf0;margin-top:4px;white-space:pre-wrap}
+  .setbox .pieces{margin-top:8px;display:grid;gap:3px;font-size:13.5px}
+  .setbox .have{color:var(--green)} .setbox .miss{color:var(--muted)}
+  .badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+  .badge.on{background:#173d27;color:var(--green);border:1px solid #2e7d4f}
+  .badge.off{background:#2a2f3d;color:var(--muted);border:1px solid #454c61}
+  .badge.ex{background:#3d2c10;color:var(--gold);border:1px solid var(--gold-dim)}
+  /* 裝備 */
+  .slot-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+  .slot-head .slot{color:var(--blue);font-weight:700;font-size:14px}
+  .slot-head .sockets{color:var(--muted);font-size:12.5px;text-align:right}
+  .socketed{margin-top:12px;border-top:1px solid var(--line-soft);padding-top:10px;display:grid;gap:8px}
+  .socketed .cap{font-size:12.5px;color:var(--muted)}
+  details.sock{background:#0a1428;border:1px solid var(--line-soft);border-radius:9px;padding:8px 12px}
+  details.sock summary{cursor:pointer;font-weight:600;font-size:14.5px;min-height:32px;display:flex;align-items:center;color:#ffe9b0}
+  details.sock .inner{padding-top:6px}
+  .empty-sock{color:var(--muted);font-size:13.5px}
+  /* 屬性 */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  @media(max-width:560px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+  .stat{text-align:center}
+  .stat .full{color:var(--muted);font-size:13px}
+  .stat .val{font-size:30px;font-weight:800;color:var(--gold);line-height:1.25}
+  .stat .meta{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .stat details{margin-top:6px;text-align:left}
+  .stat summary{cursor:pointer;color:var(--blue);font-size:13px;min-height:32px;display:flex;align-items:center;justify-content:center}
+  .stat .sdesc{font-size:12.5px;color:#cfdaf0;line-height:1.6}
+  /* 面板 / 加成 */
+  .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 28px}
+  @media(max-width:560px){.sheet{grid-template-columns:1fr}}
+  .sheet .row{display:flex;justify-content:space-between;gap:14px;padding:7px 2px;border-bottom:1px dotted var(--line-soft);font-size:14.5px}
+  .sheet .k{color:var(--muted)}
+  .sheet .v{font-weight:700;text-align:right}
+  .sheet .v .cap{color:var(--muted);font-weight:400;font-size:12.5px}
+  .sheet details{grid-column:1/-1}
+  .sheet summary{cursor:pointer;color:var(--blue);font-size:13px;padding:4px 2px;min-height:32px}
+  .sheet .sdesc{font-size:13px;color:#cfdaf0;line-height:1.65;white-space:pre-wrap;padding:2px 2px 10px}
+  .bonus-row{padding:9px 2px;border-bottom:1px dotted var(--line-soft)}
+  .bonus-row .top{display:flex;justify-content:space-between;gap:14px;font-size:15px}
+  .bonus-row .top .v{color:var(--gold);font-weight:800}
+  .bonus-row .src{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.7}
+  .bonus-row .src b{color:#cfe0ff;font-weight:600}
+  /* 傷害 */
+  .dmg-summary{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  @media(max-width:560px){.dmg-summary{grid-template-columns:repeat(2,1fr)}}
+  .dmg-summary .card{text-align:center}
+  .dmg-summary .k{color:var(--muted);font-size:12.5px}
+  .dmg-summary .v{font-size:21px;font-weight:800;color:var(--gold);margin-top:2px;word-break:break-all}
+  .dmg-summary .s{font-size:12.5px;color:var(--muted)}
+  .bar-row{padding:7px 0;border-bottom:1px dotted var(--line-soft)}
+  .bar-row .top{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;flex-wrap:wrap}
+  .bar-row .lbl{font-weight:600}
+  .bar-row .num{color:var(--muted);font-size:13.5px;text-align:right}
+  .bar-row .num b{color:var(--text)}
+  .bar{height:8px;background:#0a1428;border-radius:99px;margin-top:5px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#2b5ea8,var(--gold));border-radius:99px}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:760px){.two-col{grid-template-columns:1fr}}
+  .mini-list{display:grid;gap:0}
+  .mini-list .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;border-bottom:1px dotted var(--line-soft)}
+  .mini-list .row .n{color:var(--muted);text-align:right}
+  /* 自動選技 */
+  .auto-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px 24px}
+  @media(max-width:560px){.auto-list{grid-template-columns:1fr}}
+  .auto-list .row{display:flex;gap:10px;align-items:baseline;font-size:14.5px;padding:6px 2px;border-bottom:1px dotted var(--line-soft)}
+  .auto-list .idx{color:var(--muted);min-width:26px;text-align:right;font-size:13px}
+  .auto-list .nm{font-weight:600}
+  .auto-list .meta{color:var(--muted);font-size:12.5px;margin-left:auto;text-align:right}
+  .gone-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  footer{margin-top:36px;border-top:1px solid var(--line-soft);padding-top:16px;color:var(--muted);font-size:13.5px;line-height:1.8}
+  footer .btn{margin-top:8px}
+  .overlay{position:fixed;inset:0;background:rgba(10,17,32,.88);display:none;align-items:center;justify-content:center;z-index:50;font-size:20px;font-weight:700;color:var(--gold);border:3px dashed var(--gold);pointer-events:none}
+  .overlay.show{display:flex}
+  @media print{.loader,nav.toc,footer{display:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="loader">
+    <h1>Midgard <span class="gold">BD 查看器</span></h1>
+    <p>貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。</p>
+    <div class="load-row">
+      <input id="input" type="text" placeholder="貼上短碼 / 連結 / MSB1.… 完整碼" autocomplete="off" spellcheck="false">
+      <button class="btn primary" id="goBtn" type="button">查看</button>
+      <button class="btn" id="exampleBtn" type="button">載入範例</button>
+    </div>
+    <div class="drop" id="dropZone">
+      將匯出嘅 BD 檔案（.html / .txt / .json）拖到呢度，或者<button type="button" id="pickBtn">揀檔案</button>
+      <input type="file" id="fileInput" accept=".html,.htm,.txt,.json" hidden>
+    </div>
+    <div id="status" role="status"></div>
+    <div class="linkbox" id="linkBox">
+      <label for="baseIn">查看器網址（放上 Render / GitHub Pages 之後填一次，下面即刻拼成完整連結）</label>
+      <div class="link-row" style="margin-bottom:8px">
+        <input id="baseIn" type="text" placeholder="例如 https://midgard-bd.onrender.com/" autocomplete="off" spellcheck="false" style="flex:1 1 280px;min-height:40px;background:#0d1930;border:1px solid var(--line-soft);border-radius:8px;color:var(--text);padding:8px 10px;font-size:13px">
+      </div>
+      <label for="linkOut">呢套 BD 嘅連結（複製畀朋友，開連結直接睇）</label>
+      <div class="link-row">
+        <input id="linkOut" type="text" readonly>
+        <button class="btn primary" id="copyBtn" type="button">複製連結</button>
+        <button class="btn" id="copyFullBtn" type="button">複製完整資料連結</button>
+      </div>
+      <div class="link-note" id="linkNote"></div>
+    </div>
+  </div>
+
+  <main id="result"></main>
+
+  <footer>
+    <div>呢頁係一個單一 HTML 檔：可以直接用瀏覽器開（file://），或者放上 Render Static Site、GitHub Pages 等靜態 hosting，朋友用連結就開到。短連結（#b=XXXXXXXX）存喺自己 Supabase，朋友開連結直接睇；「完整資料連結」將成套 BD 壓入連結，唔使伺服器但好長。</div>
+    <button class="btn" id="downloadBtn" type="button">下載呢個查看器（單一 HTML 檔）</button>
+  </footer>
+</div>
+<div class="overlay" id="overlay">放開以載入 BD 檔案</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var input=$("input"),statusEl=$("status"),resultEl=$("result"),linkBox=$("linkBox"),linkOut=$("linkOut"),linkNote=$("linkNote");
+var currentDoc=null,currentCode=null,currentPacked=null,currentShortId=null;
+var SB_URL="https://wabwmoaeujohnsyiyktu.supabase.co";
+var SB_KEY="sb_publishable_19Xj1_u3oSGqsvfDlZ0ofQ_uM3Qx3p2";
+var VIEWER_URL="https://muse.ai/s/midgard-bd-cha-kan-qi-rh6xe0e3exgoxb/Dnck1s9WII71uxpp1Ej4v5k1HYMgXx-KtgPYpo1K4hg";
+async function sbRpc(fn,body){
+  var resp=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!resp.ok)throw new Error("Supabase 回覆 "+resp.status);
+  return await resp.json();
+}
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function isObj(v){return v&&typeof v==="object"&&!Array.isArray(v)}
+function arr(v){return Array.isArray(v)?v:[]}
+function rimColor(c){return /^#[0-9a-fA-F]{3,8}$/.test(c||"")?c:""}
+function fmtInt(n){n=Number(n);if(!isFinite(n))return"—";return Math.round(n).toLocaleString("en-US")}
+function fmtBig(n){
+  n=Number(n);if(!isFinite(n))return"—";if(n===0)return"0";
+  var neg=n<0;n=Math.abs(n);
+  var suf=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc","UD","DD"];
+  var i=0;while(n>=1000&&i<suf.length-1){n/=1000;i++}
+  var s=n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2);
+  s=s.replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");
+  return (neg?"-":"")+s+suf[i];
+}
+function fmtTime(sec){
+  sec=Math.max(0,Math.round(Number(sec)||0));
+  var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  var mm=(h>0&&m<10?"0":"")+m,ss=(s<10?"0":"")+s;
+  return h>0?h+":"+mm+":"+ss:mm+":"+ss;
+}
+function setStatus(msg,cls){statusEl.textContent=msg||"";statusEl.className=cls||""}
+
+/* ---------- 解碼 ---------- */
+function b64urlToBytes(s){
+  s=s.replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4)s+="=";
+  var bin=atob(s),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function bytesToB64url(bytes){
+  var bin="",CH=0x8000;
+  for(var i=0;i<bytes.length;i+=CH)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function gunzipText(bytes){
+  if(typeof DecompressionStream==="undefined")throw new Error("呢個瀏覽器太舊，唔支援解壓 BD 碼，請用新版 Chrome / Edge / Safari。");
+  var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).text();
+}
+async function gzipBytes(text){
+  if(typeof CompressionStream==="undefined")throw new Error("呢個瀏覽器唔支援壓縮，整唔到完整資料連結。");
+  var stream=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function decodePacked(packed){
+  var body=packed.slice(5).trim();
+  var text=await gunzipText(b64urlToBytes(body));
+  return JSON.parse(text);
+}
+function mergeZh(doc){
+  if(!isObj(doc))throw new Error("BD 資料格式唔啱。");
+  var zh=isObj(doc.i18n)&&isObj(doc.i18n.zh)?doc.i18n.zh:null;
+  if(!zh)return doc;
+  var out={};
+  Object.keys(doc).forEach(function(k){if(k!=="i18n")out[k]=doc[k]});
+  Object.keys(zh).forEach(function(k){if(zh[k]!=null)out[k]=zh[k]});
+  return out;
+}
+/* 由任意文字抽出 BD：MSB1 碼 / 連結入面嘅短碼 / JSON / 純短碼 */
+function extract(text){
+  if(!text)return null;
+  text=String(text).trim();
+  var m=text.match(/#b=([A-Za-z0-9]{8})\b/)||text.match(/^b=([A-Za-z0-9]{8})$/);
+  if(m)return{type:"short",value:m[1]};
+  m=text.match(/MSB1\.[A-Za-z0-9_-]{20,}/);
+  if(m)return{type:"packed",value:m[0]};
+  m=text.match(/#\/?([A-Za-z0-9]{6,12})\b/)||text.match(/\/b\/([A-Za-z0-9]{6,12})\b/);
+  if(m&&/midgard|build|relay|^#/.test(text))return{type:"code",value:m[1].toUpperCase()};
+  if(text.charAt(0)==="{"){
+    try{var j=JSON.parse(text);if(isObj(j)&&(j.hero||j.gear||j.i18n))return{type:"json",value:j}}catch(e){}
+  }
+  if(/^[A-Za-z0-9]{6,12}$/.test(text))return{type:"code",value:text.toUpperCase()};
+  return null;
+}
+async function resolveInput(found){
+  if(!found)throw new Error("認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML 檔。");
+  if(found.type==="short"){
+    currentCode=null;currentShortId=found.value;
+    var data;
+    try{data=await sbRpc("get_build",{p_id:found.value})}
+    catch(e){throw new Error("連唔到短連結伺服器，或者短連結表未建立。")}
+    if(!data)throw new Error("搵唔到短連結「"+found.value+"」。");
+    var inner2=extract(String(data));
+    if(inner2&&inner2.type==="packed"){currentPacked=inner2.value;return mergeZh(await decodePacked(inner2.value))}
+    throw new Error("短連結入面嘅 BD 資料認唔到。");
+  }
+  currentShortId=null;
+  if(found.type==="packed"){
+    currentCode=null;currentPacked=found.value;
+    return mergeZh(await decodePacked(found.value));
+  }
+  if(found.type==="json"){
+    currentCode=null;currentPacked=null;
+    return mergeZh(found.value);
+  }
+  /* 舊短碼：先查自己 Supabase（已搬遷嘅），再去官方 relay 攞 MSB1 */
+  currentCode=found.value;currentPacked=null;
+  try{
+    var migrated=await sbRpc("get_build",{p_id:found.value});
+    if(migrated){
+      var mi=extract(String(migrated));
+      if(mi&&mi.type==="packed"){currentPacked=mi.value;currentShortId=found.value;return mergeZh(await decodePacked(mi.value))}
+    }
+  }catch(e){}
+  var resp=null,lastErr=null;
+  for(var attempt=0;attempt<2&&!resp;attempt++){
+    try{resp=await fetch("https://relay.midgardsurvivors.com/b/"+encodeURIComponent(found.value))}
+    catch(e){lastErr=e;resp=null}
+  }
+  if(!resp)throw new Error("連唔到官方 relay。可以直接開 https://relay.midgardsurvivors.com/b/"+found.value+" 全選複製，貼返入嚟一樣睇到；或者拖入匯出嘅 HTML 檔。")
+  if(!resp.ok)throw new Error("搵唔到短碼「"+found.value+"」（relay 回覆 "+resp.status+"）。請檢查有冇打錯，或者改用匯出檔案。");
+  var text=(await resp.text()).trim();
+  var inner=extract(text);
+  if(inner&&inner.type==="packed"){currentPacked=inner.value;return mergeZh(await decodePacked(inner.value))}
+  if(inner&&inner.type==="json")return mergeZh(inner.value);
+  throw new Error("relay 回覆嘅內容認唔到，可能短碼已失效。");
+}
+
+/* ---------- 連結 ---------- */
+var currentSlim=null;
+function baseUrl(){
+  var v=$("baseIn").value.trim().split("#")[0];
+  return v||VIEWER_URL;
+}
+function makeLink(hashPart){
+  var b=baseUrl();
+  return b?b+"#"+hashPart:"#"+hashPart;
+}
+function linkHint(){
+  return "";
+}
+async function slimPacked(doc){
+  var slim={};
+  Object.keys(doc).forEach(function(k){if(k!=="start"&&k!=="i18n")slim[k]=doc[k]});
+  var bytes=await gzipBytes(JSON.stringify(slim));
+  return "MSB1."+bytesToB64url(bytes);
+}
+async function refreshLink(){
+  if(!currentDoc){linkBox.classList.remove("show");return}
+  linkBox.classList.add("show");
+  if(currentShortId){
+    linkOut.value=makeLink("b="+currentShortId);
+    linkNote.textContent="短連結：朋友開連結直接睇，唔使安裝。";
+  }else{
+    linkOut.value="生成緊短連結…";
+    try{
+      if(!currentSlim)currentSlim=await slimPacked(currentDoc);
+      currentPacked=currentSlim;
+      var id=await sbRpc("save_build",{p_data:currentSlim});
+      if(!id)throw new Error("短連結生成失敗");
+      currentShortId=String(id);
+      linkOut.value=makeLink("b="+currentShortId);
+      linkNote.textContent="短連結已生成：朋友開連結直接睇，唔使安裝。";
+    }catch(e){
+      try{
+        if(!currentSlim)currentSlim=await slimPacked(currentDoc);
+        currentPacked=currentSlim;
+        linkOut.value=makeLink(currentSlim);
+        linkNote.textContent="短連結伺服器未就緒（可能未貼 supabase_builds.sql），暫用完整資料連結（約 "+fmtInt(linkOut.value.length)+" 字元）。";
+      }catch(e2){linkOut.value="";linkNote.textContent=e2.message}
+    }
+  }
+  try{
+    if(currentShortId)history.replaceState(null,"","#b="+currentShortId);
+  }catch(e){}
+}
+async function copyText(text,okMsg){
+  if(!text){setStatus("未有連結可以複製。","err");return}
+  try{await navigator.clipboard.writeText(text);setStatus(okMsg,"ok")}
+  catch(e){
+    linkOut.value=text;linkOut.focus();linkOut.select();
+    try{document.execCommand("copy");setStatus(okMsg,"ok")}
+    catch(e2){setStatus("複製唔到，請長按／全選上面條連結手動複製。","err")}
+  }
+}
+$("copyBtn").addEventListener("click",function(){copyText(linkOut.value,"連結已複製，貼畀朋友開就睇到。")});
+$("copyFullBtn").addEventListener("click",async function(){
+  if(!currentDoc)return;
+  setStatus("生成緊完整資料連結…","busy");
+  try{
+    if(!currentSlim)currentSlim=await slimPacked(currentDoc);
+    var link=makeLink(currentSlim);
+    linkOut.value=link;
+    linkNote.textContent="完整資料連結：成套 BD 已壓入連結（約 "+fmtInt(link.length)+" 字元），唔使伺服器。連結好長，貼去聊天軟件有機會被截斷。"+linkHint();
+    await copyText(link,"完整資料連結已複製（唔使伺服器都開到）。");
+  }catch(e){setStatus(e.message,"err")}
+});
+$("baseIn").addEventListener("input",function(){if(currentDoc)refreshLink()});
+
+/* ---------- 渲染 ---------- */
+function linesHtml(lines){
+  lines=arr(lines).filter(function(r){return Array.isArray(r)&&r.length>=2&&(r[0]||r[1])});
+  if(!lines.length)return"";
+  return '<div class="lines">'+lines.map(function(r){
+    return '<div class="row"><span class="k">'+esc(r[0])+'</span><span class="v">'+esc(r[1])+'</span></div>';
+  }).join("")+"</div>";
+}
+function footHtml(foot){
+  var rows=arr(foot).map(function(r){return Array.isArray(r)?r[0]:r}).filter(Boolean);
+  if(!rows.length)return"";
+  return '<div class="foot">'+rows.map(esc).join("\n")+"</div>";
+}
+function chipsHtml(chips){
+  chips=arr(chips).filter(function(c){return Array.isArray(c)&&c[0]});
+  if(!chips.length)return"";
+  return '<div class="tagchips">'+chips.map(function(c){
+    var col=rimColor(c[1]);
+    return '<span class="tagchip"'+(col?' style="border-color:'+col+'"':"")+">"+esc(c[0])+"</span>";
+  }).join("")+"</div>";
+}
+function setHtml(set){
+  if(!isObj(set)||!set.name)return"";
+  var h='<div class="setbox"><span class="setname">套裝：'+esc(set.name)+"</span>";
+  h+=set.active?'<span class="badge on">已啟動</span>':'<span class="badge off">未啟動</span>';
+  if(set.active4)h+='<span class="badge ex">四件效果</span>';
+  if(set.build)h+=' <span class="tag">（'+esc(set.build)+"）</span>";
+  if(set.desc)h+='<div class="setdesc">'+esc(set.desc)+"</div>";
+  if(set.desc4)h+='<div class="setdesc">四件：'+esc(set.desc4)+"</div>";
+  var pieces=arr(set.pieces);
+  if(pieces.length){
+    h+='<div class="pieces">'+pieces.map(function(p){
+      return '<div class="'+(p.have?"have":"miss")+'">'+(p.have?"✓ ":"○ ")+esc(p.name)+"</div>";
+    }).join("")+"</div>";
+  }
+  return h+"</div>";
+}
+function cardHtml(c,extraBadge){
+  if(!isObj(c))return"";
+  var rim=rimColor(c.rim);
+  var h='<article class="card"'+(rim?' style="border-top:3px solid '+rim+'"':"")+">";
+  if(c.tag)h+='<div class="tag">'+esc(c.tag)+"</div>";
+  h+='<div class="title">'+esc(c.title||"—")+(extraBadge||"")+"</div>";
+  if(c.desc)h+='<div class="desc">'+esc(c.desc)+"</div>";
+  h+=linesHtml(c.lines)+chipsHtml(c.chips)+footHtml(c.foot)+setHtml(c.set);
+  return h+"</article>";
+}
+function sectionHtml(id,title,count,inner){
+  if(!inner)return"";
+  return '<section id="'+id+'"><h2>'+esc(title)+(count!=null?'<span class="count">'+esc(count)+"</span>":"")+"</h2>"+inner+"</section>";
+}
+function render(doc){
+  var hero=isObj(doc.hero)?doc.hero:{},run=isObj(doc.run)?doc.run:{};
+  var h="";
+  /* 英雄 */
+  h+='<div class="hero"><h2 class="name">'+esc(hero.name||"未命名角色")+"</h2>";
+  var sub=[hero.title,hero.class_name].filter(Boolean).join(" · ");
+  if(sub)h+='<div class="sub">'+esc(sub)+"</div>";
+  h+='<div class="chips">';
+  if(hero.level!=null)h+='<span class="chip">等級 <b>Lv '+esc(fmtInt(hero.level))+"</b></span>";
+  if(hero.class_level!=null&&Number(hero.class_level)>1)h+='<span class="chip">職業等級 <b>'+esc(fmtInt(hero.class_level))+"</b></span>";
+  if(hero.rebirth_name)h+='<span class="chip">'+esc(hero.rebirth_name)+"</span>";
+  else if(hero.rebirth)h+='<span class="chip">轉生 <b>'+esc(hero.rebirth)+"</b></span>";
+  if(run.stage_name)h+='<span class="chip">'+esc(run.stage_name)+"</span>";
+  if(run.danger_name)h+='<span class="chip">'+esc(run.danger_name)+"</span>";
+  if(run.tower)h+='<span class="chip">塔 第 <b>'+esc(run.tower)+"</b> 層</span>";
+  if(run.frenzy)h+='<span class="chip">狂熱模式</span>';
+  if(run.endless)h+='<span class="chip">無盡模式</span>';
+  if(run.festival)h+='<span class="chip">節慶</span>';
+  if(run.route)h+='<span class="chip">'+(run.route==="light"?"光明路線":run.route==="dark"?"黑暗路線":esc(run.route))+"</span>";
+  if(run.party&&Number(run.party)>1)h+='<span class="chip">'+esc(run.party)+" 人隊伍</span>";
+  if(run.victory)h+='<span class="chip win">勝利</span>';
+  else if(run.fell)h+='<span class="chip lose">敗北</span>';
+  if(doc.ver)h+='<span class="chip">版本 '+esc(doc.ver)+"</span>";
+  if(doc.at){
+    var d=new Date(Number(doc.at)*1000);
+    if(!isNaN(d))h+='<span class="chip">'+esc(d.toLocaleString("zh-Hant",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}))+"</span>";
+  }
+  h+="</div>";
+  var runChips=[];
+  if(run.time!=null)runChips.push("時間 <b>"+fmtTime(run.time)+"</b>");
+  if(run.kills!=null)runChips.push("擊殺 <b>"+fmtInt(run.kills)+"</b>");
+  if(run.zeny!=null)runChips.push("金錢 <b>"+fmtInt(run.zeny)+" z</b>");
+  if(run.mvps!=null)runChips.push("MVP <b>"+fmtInt(run.mvps)+"</b>");
+  if(run.oath)runChips.push("誓約 <b>"+fmtInt(run.oath)+"</b>");
+  if(run.death)runChips.push("死因 <b>"+esc(run.death)+"</b>");
+  if(runChips.length)h+='<div class="chips">'+runChips.map(function(c){return '<span class="chip">'+c+"</span>"}).join("")+"</div>";
+  h+="</div>";
+
+  var toc=[];
+  function addToc(id,label,inner){if(inner)toc.push([id,label]);return inner}
+
+  /* 裝備 */
+  var gearHtml="";
+  if(arr(doc.gear).length){
+    gearHtml='<div class="grid">'+doc.gear.map(function(g){
+      if(!isObj(g))return"";
+      var item=isObj(g.item)?g.item:{};
+      var rim=rimColor(item.rim);
+      var s='<article class="card"'+(rim?' style="border-top:3px solid '+rim+'"':"")+">";
+      s+='<div class="slot-head"><span class="slot">'+esc(g.slot_name||g.slot||"裝備")+'</span><span class="sockets">';
+      var meta=[];
+      if(g.sockets)meta.push(g.sockets+" 插槽");
+      if(g.eternal)meta.push("永恆卡 ×"+g.eternal);
+      s+=esc(meta.join(" · "))+"</span></div>";
+      if(item.tag)s+='<div class="tag">'+esc(item.tag)+"</div>";
+      s+='<div class="title">'+esc(item.title||g.id||"—")+"</div>";
+      if(item.desc)s+='<div class="desc">'+esc(item.desc)+"</div>";
+      s+=linesHtml(item.lines)+chipsHtml(item.chips)+footHtml(item.foot)+setHtml(item.set);
+      var cards=arr(g.cards);
+      if(cards.length||g.sockets){
+        s+='<div class="socketed"><div class="cap">鑲嵌卡片（撳開睇詳情）</div>';
+        s+=cards.map(function(c){
+          if(!isObj(c))return"";
+          return '<details class="sock"><summary>'+esc(c.title||"卡片")+'</summary><div class="inner">'
+            +(c.tag?'<div class="tag">'+esc(c.tag)+"</div>":"")
+            +(c.desc?'<div class="desc">'+esc(c.desc)+"</div>":"")
+            +linesHtml(c.lines)+chipsHtml(c.chips)+footHtml(c.foot)+setHtml(c.set)
+            +"</div></details>";
+        }).join("");
+        var empty=(Number(g.sockets)||0)-cards.length;
+        if(empty>0)s+='<div class="empty-sock">○ 空插槽 ×'+empty+"</div>";
+        s+="</div>";
+      }
+      return s+"</article>";
+    }).join("")+"</div>";
+  }
+  /* 技能 */
+  var skillsHtml="";
+  if(arr(doc.skills).length){
+    skillsHtml='<div class="grid compact">'+doc.skills.map(function(s){
+      if(!isObj(s))return"";
+      var badge="";
+      if(s.evolved)badge+='<span class="badge ex">進化</span>';
+      if(s.off)badge+='<span class="badge off">已關閉</span>';
+      if(s.lv!=null)badge+='<span class="badge on">Lv '+esc(s.lv)+"</span>";
+      return cardHtml(s.card,badge);
+    }).join("")+"</div>";
+  }
+  var copiesHtml=arr(doc.copies).length?'<div class="grid compact">'+doc.copies.map(function(c){return cardHtml(c)}).join("")+"</div>":"";
+  /* 契約誓約寵物 */
+  var pactHtml="";
+  var pactCards=[].concat(arr(doc.pacts),arr(doc.oaths),arr(doc.pet),arr(doc.extra),arr(doc.food));
+  if(pactCards.length)pactHtml='<div class="grid compact">'+pactCards.map(function(c){return cardHtml(c)}).join("")+"</div>";
+  /* 卡片 */
+  var cardsHtml="";
+  if(arr(doc.cards).length){
+    cardsHtml='<div class="grid compact">'+doc.cards.map(function(c){
+      if(!isObj(c))return"";
+      return cardHtml(c.card,c.n!=null?'<span class="badge ex">×'+esc(fmtInt(c.n))+"</span>":"");
+    }).join("")+"</div>";
+  }
+  var albumHtml="";
+  if(arr(doc.album).length){
+    albumHtml='<div class="grid compact">'+doc.album.map(function(c){
+      if(!isObj(c))return"";
+      return cardHtml(c.card||c);
+    }).join("")+"</div>";
+  }
+  /* 屬性 */
+  var statsHtml="";
+  if(arr(doc.stats).length){
+    statsHtml='<div class="stats-grid">'+doc.stats.map(function(s){
+      if(!isObj(s))return"";
+      var x='<article class="card stat"><div class="full">'+esc(s.full||s.name||"")+'</div><div class="val">'+esc(s.value!=null?s.value:"—")+"</div>";
+      var meta=[];
+      if(s.eff!=null)meta.push("有效 "+s.eff);
+      if(s.base!=null)meta.push("基礎 "+s.base);
+      if(meta.length)x+='<div class="meta">'+esc(meta.join(" · "))+"</div>";
+      if(s.desc)x+="<details><summary>說明</summary><div class=\"sdesc\">"+esc(s.desc)+"</div></details>";
+      return x+"</article>";
+    }).join("")+"</div>";
+  }
+  /* 面板 */
+  var sheetHtml="";
+  if(arr(doc.sheet).length){
+    sheetHtml='<div class="card"><div class="sheet">'+doc.sheet.map(function(r){
+      if(!Array.isArray(r))return"";
+      var x='<div class="row"><span class="k">'+esc(r[0])+'</span><span class="v">'+esc(r[1]);
+      if(r[2])x+=' <span class="cap">（上限 '+esc(r[2])+"）</span>";
+      x+="</span></div>";
+      if(r[4])x+="<details><summary>"+esc(r[0])+" 說明</summary><div class=\"sdesc\">"+esc(r[4])+"</div></details>";
+      return x;
+    }).join("")+"</div></div>";
+  }
+  /* 加成來源 */
+  var bonusHtml="";
+  if(isObj(doc.bonus)&&arr(doc.bonus.rows).length){
+    var cols=arr(doc.bonus.cols);
+    bonusHtml='<div class="card">'+doc.bonus.rows.map(function(r){
+      if(!Array.isArray(r))return"";
+      var srcs=[];
+      arr(r[1]).forEach(function(v,i){if(v)srcs.push("<b>"+esc(cols[i]||"")+"</b> "+esc(v))});
+      return '<div class="bonus-row"><div class="top"><span>'+esc(r[0])+'</span><span class="v">'+esc(r[2]||"")+"</span></div>"
+        +(srcs.length?'<div class="src">'+srcs.join(" · ")+"</div>":"")+"</div>";
+    }).join("")+"</div>";
+  }
+  /* 傷害 */
+  var dmgHtml="";
+  if(isObj(doc.dmg)&&(doc.dmg.total||arr(doc.dmg.rows).length)){
+    var dmg=doc.dmg;
+    dmgHtml='<div class="dmg-summary">';
+    function sumCard(k,v,s){return '<div class="card"><div class="k">'+esc(k)+'</div><div class="v" title="'+esc(fmtInt(v))+'">'+esc(fmtBig(v))+"</div>"+(s?'<div class="s">'+esc(s)+"</div>":"")+"</div>"}
+    if(dmg.total!=null)dmgHtml+=sumCard("總傷害",dmg.total,"");
+    if(dmg.dps!=null)dmgHtml+=sumCard("每秒傷害 DPS",dmg.dps,"");
+    if(dmg.best!=null)dmgHtml+=sumCard("最高一擊",dmg.best,dmg.best_by||"");
+    if(dmg.hits!=null)dmgHtml+=sumCard("總命中",dmg.hits,dmg.crits!=null?"爆擊 "+fmtInt(dmg.crits):"");
+    if(dmg.taken!=null)dmgHtml+=sumCard("承受傷害",dmg.taken,"");
+    if(dmg.healed!=null)dmgHtml+=sumCard("回復量",dmg.healed,"");
+    dmgHtml+="</div>";
+    var rows=arr(dmg.rows).slice().sort(function(a,b){return (b.dmg||0)-(a.dmg||0)});
+    var total=Number(dmg.total)||rows.reduce(function(a,r){return a+(Number(r.dmg)||0)},0);
+    var max=rows.length?Number(rows[0].dmg)||1:1;
+    dmgHtml+='<div class="card">'+rows.map(function(r){
+      var pct=total>0?(Number(r.dmg)||0)/total*100:0;
+      var w=max>0?Math.max(1,(Number(r.dmg)||0)/max*100):0;
+      return '<div class="bar-row"><div class="top"><span class="lbl">'+esc(r.label||"—")+'</span><span class="num"><b title="'+esc(fmtInt(r.dmg))+'">'+esc(fmtBig(r.dmg))+"</b>（"+pct.toFixed(pct>=10?0:1)+"%）"
+        +(r.hits!=null?" · "+fmtInt(r.hits)+" 擊":"")
+        +(r.max!=null?" · 最高 "+fmtBig(r.max):"")
+        +'</span></div><div class="bar"><i style="width:'+w.toFixed(1)+'%"></i></div></div>';
+    }).join("")+"</div>";
+    function miniList(title,list){
+      list=arr(list).filter(function(r){return Number(r.dmg)>0}).slice(0,10);
+      if(!list.length)return"";
+      return '<div class="card"><div class="tag">'+esc(title)+'</div><div class="mini-list">'+list.map(function(r){
+        return '<div class="row"><span>'+esc(r.label||r.name||"—")+'</span><span class="n" title="'+esc(fmtInt(r.dmg))+'">'+esc(fmtBig(r.dmg))+(r.hits!=null?" · "+fmtInt(r.hits)+" 次":"")+"</span></div>";
+      }).join("")+"</div></div>";
+    }
+    var bosses=arr(dmg.bosses).slice(0,8);
+    var bossHtml="";
+    if(bosses.length){
+      bossHtml='<div class="card"><div class="tag">Boss / MVP 傷害</div><div class="mini-list">'+bosses.map(function(b){
+        var top=arr(b.tags).slice(0,3).map(function(t){return esc(t[0])+" "+fmtBig(t[1])}).join(" · ");
+        return '<div class="row"><span>'+esc(b.name||"—")+(b.mvp?' <span class="badge ex">MVP</span>':"")
+          +(top?'<br><span style="color:var(--muted);font-size:12.5px">'+top+"</span>":"")
+          +'</span><span class="n" title="'+esc(fmtInt(b.dmg))+'">'+esc(fmtBig(b.dmg))+"</span></div>";
+      }).join("")+"</div></div>";
+    }
+    var sub=[bossHtml,miniList("承受傷害明細",dmg.taken_rows),miniList("回復明細",dmg.heal_rows)].filter(Boolean);
+    if(sub.length)dmgHtml+='<div class="two-col">'+sub.join("")+"</div>";
+  }
+  /* 增益 */
+  var buffsHtml=arr(doc.buffs).length?'<div class="grid compact">'+doc.buffs.map(function(c){return cardHtml(c)}).join("")+"</div>":"";
+  /* 自動選技 */
+  var autoHtml="";
+  if(isObj(doc.auto)&&arr(doc.auto.rows).length){
+    var a=doc.auto;
+    autoHtml='<div class="card">';
+    var flags=[];
+    if(a.custom)flags.push("自訂順序");
+    if(a.fill)flags.push("自動補位");
+    if(arr(a.favs).length)flags.push("最愛："+a.favs.map(function(f){return f.name}).join("、"));
+    if(flags.length)autoHtml+='<div class="tag" style="margin-bottom:8px">'+esc(flags.join(" · "))+"</div>";
+    autoHtml+='<div class="auto-list">'+a.rows.map(function(r,i){
+      var meta=[];
+      if(r.fav)meta.push("★ 最愛");
+      if(r.ban)meta.push("禁用");
+      if(r.lim)meta.push("上限 Lv "+r.lim);
+      if(r.out)meta.push("已滿／移出");
+      return '<div class="row"><span class="idx">'+(i+1)+'</span><span class="nm">'+esc(r.name||r.id||"—")+'</span><span class="meta">'+esc(meta.join(" · "))+"</span></div>";
+    }).join("")+"</div>";
+    if(arr(a.gone).length){
+      autoHtml+='<div class="tag" style="margin-top:14px">已排除</div><div class="gone-list">'
+        +a.gone.map(function(g){return '<span class="tagchip">'+esc(g.name||"")+"</span>"}).join("")+"</div>";
+    }
+    autoHtml+="</div>";
+  }
+
+  var sections="";
+  sections+=sectionHtml("gear","裝備與潛能",arr(doc.gear).length?arr(doc.gear).length+" 件":null,addToc("gear","裝備",gearHtml));
+  sections+=sectionHtml("skills","技能",arr(doc.skills).length?arr(doc.skills).length+" 個":null,addToc("skills","技能",skillsHtml));
+  sections+=sectionHtml("copies","抄襲技能",null,addToc("copies","抄襲",copiesHtml));
+  sections+=sectionHtml("pacts","契約・誓約・寵物",null,addToc("pacts","契約誓約",pactHtml));
+  sections+=sectionHtml("cards","本局卡片",arr(doc.cards).length?arr(doc.cards).length+" 種":null,addToc("cards","卡片",cardsHtml));
+  sections+=sectionHtml("album","永恆卡片冊",arr(doc.album).length?arr(doc.album).length+" 張":null,addToc("album","永恆卡",albumHtml));
+  sections+=sectionHtml("stats","屬性",null,addToc("stats","屬性",statsHtml));
+  sections+=sectionHtml("sheet","面板數值",null,addToc("sheet","面板",sheetHtml));
+  sections+=sectionHtml("bonus","加成來源",null,addToc("bonus","加成",bonusHtml));
+  sections+=sectionHtml("dmg","傷害報告",null,addToc("dmg","傷害",dmgHtml));
+  sections+=sectionHtml("buffs","料理・祭壇・增益",arr(doc.buffs).length?arr(doc.buffs).length+" 個":null,addToc("buffs","增益",buffsHtml));
+  sections+=sectionHtml("auto","自動選技順序",null,addToc("auto","自動選技",autoHtml));
+
+  if(toc.length)h+='<nav class="toc">'+toc.map(function(t){return '<a href="#'+t[0]+'">'+esc(t[1])+"</a>"}).join("")+"</nav>";
+  h+=sections;
+  resultEl.innerHTML=h;
+  resultEl.classList.add("show");
+}
+
+/* ---------- 載入流程 ---------- */
+var busy=false;
+async function loadFound(found,label){
+  if(busy)return;
+  busy=true;$("goBtn").disabled=true;
+  setStatus("載入緊"+(label?"「"+label+"」":"")+"…","busy");
+  try{
+    var doc=await resolveInput(found);
+    currentDoc=doc;currentSlim=null;
+    render(doc);
+    await refreshLink();
+    var hero=isObj(doc.hero)?doc.hero:{};
+    setStatus("已載入："+(hero.name||"BD")+(hero.class_name?"（"+hero.class_name+"）":"")+"。連結喺上面，複製畀朋友就睇到。","ok");
+    resultEl.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){
+    setStatus(e&&e.message?e.message:"載入失敗，請再試。","err");
+  }finally{
+    busy=false;$("goBtn").disabled=false;
+  }
+}
+function loadText(text){
+  var found=extract(text);
+  if(!found){setStatus("認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML 檔。","err");return}
+  loadFound(found,found.type==="code"?found.value:"");
+}
+$("goBtn").addEventListener("click",function(){loadText(input.value)});
+input.addEventListener("keydown",function(e){if(e.key==="Enter")loadText(input.value)});
+input.addEventListener("paste",function(){
+  setTimeout(function(){if(input.value.trim().length>=6)loadText(input.value)},50);
+});
+$("exampleBtn").addEventListener("click",function(){input.value="CW16EGMV";loadText("CW16EGMV")});
+
+/* 檔案拖放 */
+async function loadFile(file){
+  if(!file)return;
+  setStatus("讀緊檔案「"+file.name+"」…","busy");
+  try{
+    var text=await file.text();
+    var found=extract(text);
+    if(!found)throw new Error("喺「"+file.name+"」入面搵唔到 BD 資料。請確認係遊戲匯出嘅 BD HTML／文字檔。");
+    await loadFound(found,file.name);
+  }catch(e){setStatus(e.message,"err")}
+}
+var overlay=$("overlay"),dragDepth=0;
+window.addEventListener("dragenter",function(e){e.preventDefault();dragDepth++;overlay.classList.add("show");$("dropZone").classList.add("over")});
+window.addEventListener("dragleave",function(e){dragDepth--;if(dragDepth<=0){dragDepth=0;overlay.classList.remove("show");$("dropZone").classList.remove("over")}});
+window.addEventListener("dragover",function(e){e.preventDefault()});
+window.addEventListener("drop",function(e){
+  e.preventDefault();dragDepth=0;overlay.classList.remove("show");$("dropZone").classList.remove("over");
+  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f)loadFile(f);
+  else{
+    var t=e.dataTransfer&&e.dataTransfer.getData("text");
+    if(t)loadText(t);
+  }
+});
+$("pickBtn").addEventListener("click",function(){$("fileInput").click()});
+$("fileInput").addEventListener("change",function(){loadFile(this.files[0]);this.value=""});
+
+/* 下載查看器本身（單一 HTML，放上 hosting / 直接開） */
+$("downloadBtn").addEventListener("click",function(){
+  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="midgard-bd-viewer.html";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  setStatus("已下載查看器 HTML。直接用瀏覽器開，或者放上 Render / GitHub Pages，再用連結分享 BD。","ok");
+});
+
+/* 開頁自動載入：#短碼 或 #MSB1.… */
+function loadFromHash(){
+  var hash=window.location.hash.replace(/^#\/?/,"");
+  if(!hash)return;
+  var found=extract(hash.charAt(0)==="#"?hash:"#"+hash)||extract(hash);
+  if(found){
+    if(found.type==="code")input.value=found.value;
+    loadFound(found,found.type==="code"?found.value:"連結入面嘅 BD");
+  }
+}
+window.addEventListener("hashchange",function(){
+  var hash=window.location.hash.replace(/^#\/?/,"");
+  if(!hash)return;
+  if(currentShortId&&hash==="b="+currentShortId)return;
+  if(currentCode&&hash.toUpperCase()===currentCode)return;
+  if(currentPacked&&hash===currentPacked)return;
+  loadFromHash();
+});
+loadFromHash();
+})();
+</script>
+</body>
+</html>
