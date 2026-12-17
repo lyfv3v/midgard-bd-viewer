@@ -45,10 +45,6 @@
   #status.err{color:var(--red)}
   #status.ok{color:var(--green)}
   #status.busy{color:var(--gold)}
-  .pdfbox{margin-top:12px;background:#0a1428;border:1px solid var(--line-soft);border-radius:10px;padding:12px;display:none}
-  .pdfbox.show{display:block}
-  .pdfbox h3{margin:0 0 8px;font-size:14px;color:var(--gold)}
-  .pdfbox pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6;color:var(--text);max-height:420px;overflow:auto}
   /* ---- 連結區 ---- */
   .linkbox{margin-top:12px;background:#0a1428;border:1px solid var(--line-soft);border-radius:10px;padding:12px;display:none}
   .linkbox.show{display:block}
@@ -160,8 +156,8 @@
   .gone-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   footer{margin-top:36px;border-top:1px solid var(--line-soft);padding-top:16px;color:var(--muted);font-size:13.5px;line-height:1.8}
   footer .btn{margin-top:8px}
-  .langbar{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px}
-  .langbar button{background:#0a1428;border:1px solid var(--line-soft);color:var(--muted);border-radius:999px;padding:4px 14px;font-size:13px;min-height:32px}
+  .langbar{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:8px}
+  .langbar button{background:#0a1428;border:1px solid var(--line-soft);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:13px;min-height:32px;cursor:pointer}
   .langbar button.on{color:var(--gold);border-color:var(--gold-dim);font-weight:700}
   img.ic{width:32px;height:32px;object-fit:contain;vertical-align:-8px;margin-right:8px}
   img.ic.card{width:30px;height:40px;object-fit:cover;border-radius:3px}
@@ -178,20 +174,19 @@
 <body>
 <div class="wrap">
   <div class="loader">
-    <div class="langbar"><button type="button" id="langZh">繁中</button><button type="button" id="langEn">English</button></div>
-    <h1>Midgard <span class="gold" id="titleSpan" data-ver="v20261217-pdftext">BD 查看器</span></h1>
-    <p id="introP">貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML／PDF 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。</p>
+    <div class="langbar" id="langBar"><button type="button" data-lang="es">Español</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh_TW">繁中</button><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="th">ไทย</button><button type="button" data-lang="de">Deutsch</button><button type="button" data-lang="fr">Français</button><button type="button" data-lang="pt">Português</button><button type="button" data-lang="ru">Русский</button></div>
+    <h1>Midgard <span class="gold" id="titleSpan" data-ver="v20261217-9lang">BD 查看器</span></h1>
+    <p id="introP">貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。</p>
     <div class="load-row">
       <input id="input" type="text" placeholder="貼上短碼 / 連結 / MSB1.… 完整碼" autocomplete="off" spellcheck="false">
       <button class="btn primary" id="goBtn" type="button">查看</button>
       <button class="btn" id="exampleBtn" type="button">載入範例</button>
     </div>
     <div class="drop" id="dropZone">
-      <span id="dropText">將匯出嘅 BD 檔案（.html / .pdf / .txt / .json）拖到呢度，或者</span><button type="button" id="pickBtn">揀檔案</button>
-      <input type="file" id="fileInput" accept=".html,.htm,.txt,.json,.pdf,application/pdf" hidden>
+      <span id="dropText">將匯出嘅 BD 檔案（.html / .txt / .json）拖到呢度，或者</span><button type="button" id="pickBtn">揀檔案</button>
+      <input type="file" id="fileInput" accept=".html,.htm,.txt,.json" hidden>
     </div>
     <div id="status" role="status"></div>
-    <div class="pdfbox" id="pdfBox"><h3 id="pdfTitle"></h3><pre id="pdfText"></pre></div>
     <div class="linkbox" id="linkBox">
       <label for="baseIn" id="baseLabel">查看器網址（放上 Render / GitHub Pages 之後填一次，下面即刻拼成完整連結）</label>
       <div class="link-row" style="margin-bottom:8px">
@@ -227,9 +222,11 @@ var SB_URL="https://wabwmoaeujohnsyiyktu.supabase.co";
 var SB_KEY="sb_publishable_19Xj1_u3oSGqsvfDlZ0ofQ_uM3Qx3p2";
 var VIEWER_URL="https://lyfv3v.github.io/midgard-bd-viewer/";
 var currentRawDoc=null,embeddedIcons={};
-var LANG=(function(){try{var q=new URLSearchParams(location.search).get("lang");if(q==="en"||q==="zh")return q;var s=localStorage.getItem("bd-viewer-lang");if(s==="en"||s==="zh")return s}catch(e){}return "zh"})();
+var LANGS=["es","en","zh_TW","ja","th","de","fr","pt","ru"];
+function normLang(v){v=String(v||"").trim().replace("-","_");if(/^zh/i.test(v))return "zh_TW";var b=v.slice(0,2).toLowerCase();return LANGS.indexOf(b)>=0?b:null}
+var LANG=(function(){try{var q=normLang(new URLSearchParams(location.search).get("lang"));if(q)return q;var s=normLang(localStorage.getItem("bd-viewer-lang"));if(s)return s;var nav=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];for(var i=0;i<nav.length;i++){var n=normLang(nav[i]);if(n)return n}}catch(e){}return "en"})();
 var STR={
- zh:{title:"BD 查看器",intro:"貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML／PDF 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。",ph:"貼上短碼 / 連結 / MSB1.… 完整碼",view:"查看",example:"載入範例",drop:"將匯出嘅 BD 檔案（.html / .pdf / .txt / .json）拖到呢度，或者",pick:"揀檔案",baseLabel:"查看器網址（放上 Render / GitHub Pages 之後填一次，下面即刻拼成完整連結）",linkLabel:"呢套 BD 嘅連結（複製畀朋友，開連結直接睇）",copy:"複製連結",copyFull:"複製完整資料連結",footer:"呢頁係一個單一 HTML 檔：可以直接用瀏覽器開（file://），或者放上 Render Static Site、GitHub Pages 等靜態 hosting，朋友用連結就開到。短連結（#b=XXXXXXXX）存喺自己 Supabase，朋友開連結直接睇；「完整資料連結」將成套 BD 壓入連結，唔使伺服器但好長。",download:"下載呢個查看器（單一 HTML 檔）",overlay:"放開以載入 BD 檔案",
+ zh_TW:{title:"BD 查看器",intro:"貼上 BD 短碼（例如 CW16EGMV）、官方連結、完整 BD 碼（MSB1.…），或者拖入遊戲匯出嘅 HTML 檔，即刻睇到成套配置。睇完會生成連結，複製畀朋友開就直接睇到，唔使安裝遊戲。",ph:"貼上短碼 / 連結 / MSB1.… 完整碼",view:"查看",example:"載入範例",drop:"將匯出嘅 BD 檔案（.html / .txt / .json）拖到呢度，或者",pick:"揀檔案",baseLabel:"查看器網址（放上 Render / GitHub Pages 之後填一次，下面即刻拼成完整連結）",linkLabel:"呢套 BD 嘅連結（複製畀朋友，開連結直接睇）",copy:"複製連結",copyFull:"複製完整資料連結",footer:"呢頁係一個單一 HTML 檔：可以直接用瀏覽器開（file://），或者放上 Render Static Site、GitHub Pages 等靜態 hosting，朋友用連結就開到。短連結（#b=XXXXXXXX）存喺自己 Supabase，朋友開連結直接睇；「完整資料連結」將成套 BD 壓入連結，唔使伺服器但好長。",download:"下載呢個查看器（單一 HTML 檔）",overlay:"放開以載入 BD 檔案",
  gear:"裝備",skills:"技能",copies:"抄襲",pacts:"契約誓約",cards:"卡片",album:"永恆卡",stats:"屬性",sheet:"面板",bonus:"加成",dmg:"傷害",buffs:"增益",auto:"自動選技",
  gearH:"裝備與潛能",skillsH:"技能",copiesH:"抄襲技能",pactsH:"契約・誓約・寵物",cardsH:"本局卡片",albumH:"永恆卡片冊",statsH:"屬性",sheetH:"面板數值",bonusH:"加成來源",dmgH:"傷害報告",buffsH:"料理・祭壇・增益",autoH:"自動選技順序",
  items:"件",count:"個",types:"種",sheets:"張",unnamed:"未命名角色",level:"等級",classLevel:"職業等級",rebirth:"轉生",tower:"塔 第",floor:"層",frenzy:"狂熱模式",endless:"無盡模式",festival:"節慶",light:"光明路線",dark:"黑暗路線",party:"人隊伍",win:"勝利",lose:"敗北",version:"版本",time:"時間",kills:"擊殺",zeny:"金錢",oath:"誓約",death:"死因",
@@ -237,8 +234,8 @@ var STR={
  totalDmg:"總傷害",dps:"每秒傷害 DPS",bestHit:"最高一擊",totalHits:"總命中",crits:"爆擊",taken:"承受傷害",healed:"回復量",hits:"擊",best:"最高",bossDmg:"Boss / MVP 傷害",takenRows:"承受傷害明細",healRows:"回復明細",times:"次",
  customOrder:"自訂順序",autoFill:"自動補位",favs:"最愛：",fav:"★ 最愛",ban:"禁用",lim:"上限 Lv ",out:"已滿／移出",gone:"已排除",
  shortNote:"短連結：朋友開連結直接睇，唔使安裝。",shortMade:"短連結已生成：朋友開連結直接睇，唔使安裝。",genShort:"生成緊短連結…",shortFail:"短連結伺服器未就緒（可能未貼 supabase_builds.sql），暫用完整資料連結（約 ",chars:" 字元）。",fullNote:"完整資料連結：成套 BD 已壓入連結（約 ",fullNote2:" 字元），唔使伺服器。連結好長，貼去聊天軟件有機會被截斷。",genFull:"生成緊完整資料連結…",copied:"連結已複製，貼畀朋友開就睇到。",copiedFull:"完整資料連結已複製（唔使伺服器都開到）。",noLink:"未有連結可以複製。",copyFail:"複製唔到，請長按／全選上面條連結手動複製。",
- loading:"載入緊",loaded:"已載入：",loadedTail:"。連結喺上面，複製畀朋友就睇到。",loadFail:"載入失敗，請再試。",unknown:"認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML／PDF 檔。",linkBd:"連結入面嘅 BD",reading:"讀緊檔案「",noBdInFile:"」入面搵唔到 BD 資料。請確認係遊戲匯出嘅 BD HTML／PDF／文字檔。",pdfNoCode:"呢個 PDF 入面搵唔到 BD 碼（MSB1／短連結／官方連結），亦抽唔到可解析嘅配置文字。請改用遊戲匯出嘅 HTML 檔，或者貼短碼／短連結。",pdfTextTitle:"PDF 入面抽到嘅文字",pdfEmpty:"（PDF 入面抽唔到文字，可能係圖片版 PDF。）",pdfParsed:"已由 PDF 文字生成 BD，短連結喺上面，複製畀朋友就睇到。",pdfParsedNote:"呢套 BD 由 PDF 可見文字解析生成（冇嵌入 BD 碼），內容以 PDF 顯示為準。",downloaded:"已下載查看器 HTML。直接用瀏覽器開，或者放上 Render / GitHub Pages，再用連結分享 BD。"},
- en:{title:"BD Viewer",intro:"Paste a BD short code (e.g. CW16EGMV), an official link, or a full BD code (MSB1.…), or drop in an HTML/PDF file exported from the game to view the full build. A share link is generated — friends open it and see the build, no game install needed.",ph:"Paste short code / link / MSB1.… full code",view:"View",example:"Load example",drop:"Drop an exported BD file (.html / .pdf / .txt / .json) here, or ",pick:"choose a file",baseLabel:"Viewer URL (fill in once after hosting on Render / GitHub Pages; the full link is built below)",linkLabel:"Link for this BD (copy it for friends — opening it shows the build)",copy:"Copy link",copyFull:"Copy full-data link",footer:"This page is a single HTML file: open it directly in a browser (file://) or host it on Render Static Site, GitHub Pages, etc. Short links (#b=XXXXXXXX) are stored in your own Supabase; the full-data link packs the whole BD into the URL — no server needed, but very long.",download:"Download this viewer (single HTML file)",overlay:"Release to load the BD file",
+ loading:"載入緊",loaded:"已載入：",loadedTail:"。連結喺上面，複製畀朋友就睇到。",loadFail:"載入失敗，請再試。",unknown:"認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML 檔。",linkBd:"連結入面嘅 BD",reading:"讀緊檔案「",noBdInFile:"」入面搵唔到 BD 資料。請確認係遊戲匯出嘅 BD HTML／文字檔。",downloaded:"已下載查看器 HTML。直接用瀏覽器開，或者放上 Render / GitHub Pages，再用連結分享 BD。",invalid:"BD 資料格式唔啱。",oldBrowser:"呢個瀏覽器太舊，唔支援解壓 BD 碼，請用新版 Chrome / Edge / Safari。",noCompress:"呢個瀏覽器唔支援壓縮，整唔到完整資料連結。",supabaseReply:"Supabase 回覆 ",shortServerFail:"連唔到短連結伺服器，或者短連結表未建立。",shortNotFound:"搵唔到短連結「",shortInvalid:"短連結入面嘅 BD 資料認唔到。",relayFail:"連唔到官方 relay。可以直接開 ",relayFail2:" 全選複製，貼返入嚟一樣睇到；或者拖入匯出嘅 HTML 檔。",codeNotFound:"搵唔到短碼「",codeNotFound2:"」（relay 回覆 ",codeNotFound3:"）。請檢查有冇打錯，或者改用匯出檔案。",relayInvalid:"relay 回覆嘅內容認唔到，可能短碼已失效。",shortGenFail:"短連結生成失敗"},
+ en:{title:"BD Viewer",intro:"Paste a BD short code (e.g. CW16EGMV), an official link, or a full BD code (MSB1.…), or drop in an HTML file exported from the game to view the full build. A share link is generated — friends open it and see the build, no game install needed.",ph:"Paste short code / link / MSB1.… full code",view:"View",example:"Load example",drop:"Drop an exported BD file (.html / .txt / .json) here, or ",pick:"choose a file",baseLabel:"Viewer URL (fill in once after hosting on Render / GitHub Pages; the full link is built below)",linkLabel:"Link for this BD (copy it for friends — opening it shows the build)",copy:"Copy link",copyFull:"Copy full-data link",footer:"This page is a single HTML file: open it directly in a browser (file://) or host it on Render Static Site, GitHub Pages, etc. Short links (#b=XXXXXXXX) are stored in your own Supabase; the full-data link packs the whole BD into the URL — no server needed, but very long.",download:"Download this viewer (single HTML file)",overlay:"Release to load the BD file",
  gear:"Gear",skills:"Skills",copies:"Copied",pacts:"Pacts & Oaths",cards:"Cards",album:"Eternal Cards",stats:"Stats",sheet:"Panel",bonus:"Bonuses",dmg:"Damage",buffs:"Buffs",auto:"Auto-pick",
  gearH:"Gear & Potentials",skillsH:"Skills",copiesH:"Copied Skills",pactsH:"Pacts · Oaths · Pets",cardsH:"Cards This Run",albumH:"Eternal Card Album",statsH:"Stats",sheetH:"Panel Values",bonusH:"Bonus Sources",dmgH:"Damage Report",buffsH:"Food · Altars · Buffs",autoH:"Auto Skill Pick Order",
  items:" pieces",count:"",types:" types",sheets:" cards",unnamed:"Unnamed character",level:"Level",classLevel:"Class level",rebirth:"Rebirth",tower:"Tower floor",floor:"",frenzy:"Frenzy mode",endless:"Endless mode",festival:"Festival",light:"Light route",dark:"Dark route",party:"-player party",win:"Victory",lose:"Defeat",version:"Version",time:"Time",kills:"Kills",zeny:"Zeny",oath:"Oath",death:"Cause of death",
@@ -246,11 +243,18 @@ var STR={
  totalDmg:"Total damage",dps:"Damage per second (DPS)",bestHit:"Best hit",totalHits:"Total hits",crits:"Crits",taken:"Damage taken",healed:"Healing",hits:"hits",best:"best",bossDmg:"Boss / MVP damage",takenRows:"Damage taken breakdown",healRows:"Healing breakdown",times:"times",
  customOrder:"Custom order",autoFill:"Auto-fill",favs:"Favorites: ",fav:"★ Favorite",ban:"Banned",lim:"Cap Lv ",out:"Maxed / removed",gone:"Excluded",
  shortNote:"Short link: friends open it and see the build, no install needed.",shortMade:"Short link created: friends open it and see the build, no install needed.",genShort:"Creating short link…",shortFail:"Short-link server not ready (supabase_builds.sql may not be applied yet); using the full-data link for now (about ",chars:" characters).",fullNote:"Full-data link: the whole BD is packed into the URL (about ",fullNote2:" characters), no server needed. It is very long and may be truncated by chat apps.",genFull:"Creating full-data link…",copied:"Link copied — send it to friends to view the build.",copiedFull:"Full-data link copied (works without a server).",noLink:"No link to copy yet.",copyFail:"Copy failed; long-press / select the link above and copy it manually.",
- loading:"Loading ",loaded:"Loaded: ",loadedTail:". The link is above — copy it for friends.",loadFail:"Load failed, please try again.",unknown:"Could not recognize that. Paste a short code, official link, or MSB1.… full code, or drop in an exported HTML/PDF file.",linkBd:"the BD in the link",reading:"Reading file \u201c",noBdInFile:"\u201d — no BD data found in it. Make sure it is a BD HTML/PDF/text file exported from the game.",pdfNoCode:"No BD code (MSB1 / short link / official link) was found in this PDF — and no parseable build text was found either. Use the HTML file exported from the game, or paste a short code / short link.",pdfTextTitle:"Text extracted from the PDF",pdfEmpty:"(No text could be extracted from this PDF — it may be image-only.)",pdfParsed:"Build generated from the PDF text — copy the short link above to share it.",pdfParsedNote:"This build was parsed from the visible PDF text (no embedded BD code); content follows what the PDF shows.",downloaded:"Viewer HTML downloaded. Open it in a browser or host it on Render / GitHub Pages to share BDs by link."}
+ loading:"Loading ",loaded:"Loaded: ",loadedTail:". The link is above — copy it for friends.",loadFail:"Load failed, please try again.",unknown:"Could not recognize that. Paste a short code, official link, or MSB1.… full code, or drop in an exported HTML/PDF file.",linkBd:"the BD in the link",reading:"Reading file \u201c",noBdInFile:"\u201d — no BD data found in it. Make sure it is a BD HTML/text file exported from the game.",downloaded:"Viewer HTML downloaded. Open it in a browser or host it on Render / GitHub Pages to share BDs by link.",invalid:"Invalid BD data format.",oldBrowser:"This browser is too old to decompress BD codes. Please use a current Chrome / Edge / Safari.",noCompress:"This browser does not support compression, so a full-data link cannot be created.",supabaseReply:"Supabase replied ",shortServerFail:"Could not reach the short-link server, or the short-link table is not set up.",shortNotFound:"Short link not found: “",shortInvalid:"The BD data in that short link was not recognized.",relayFail:"Could not reach the official relay. Open ",relayFail2:" , select all and copy, then paste it here; or drop in an exported HTML file.",codeNotFound:"Code not found: “",codeNotFound2:"” (relay replied ",codeNotFound3:"). Check for typos, or use an exported file.",relayInvalid:"The relay response was not recognized; the code may have expired.",shortGenFail:"Short-link creation failed"} ,
+ es:{title:"Visor de BD",intro:"Pega un código corto de BD (p. ej. CW16EGMV), un enlace oficial o un código BD completo (MSB1.…), o suelta un archivo HTML/txt/json exportado del juego para ver la configuración completa. Se generará un enlace para compartir: tus amigos lo abren y ven la configuración, sin necesidad de instalar el juego.",ph:"Pega el código corto / enlace / código completo MSB1.…",view:"Ver",example:"Cargar ejemplo",drop:"Suelta aquí un archivo BD exportado (.html / .txt / .json), o ",pick:"elige un archivo",baseLabel:"URL del visor (rellénala una vez tras alojarlo en Render / GitHub Pages; el enlace completo se genera abajo)",linkLabel:"Enlace de este BD (cópialo para tus amigos: al abrirlo se ve la configuración)",copy:"Copiar enlace",copyFull:"Copiar enlace con datos completos",footer:"Esta página es un único archivo HTML: ábrelo directamente en un navegador (file://) o alójalo en Render Static Site, GitHub Pages, etc. Los enlaces cortos (#b=XXXXXXXX) se guardan en tu propio Supabase; el enlace con datos completos guarda todo el BD en la URL: no necesita servidor, pero es muy largo.",download:"Descargar este visor (un solo archivo HTML)",overlay:"Suelta para cargar el archivo BD",gear:"Equipo",skills:"Habilidades",copies:"Copiadas",pacts:"Pactos y juramentos",cards:"Cartas",album:"Cartas eternas",stats:"Estadísticas",sheet:"Panel",bonus:"Bonificaciones",dmg:"Daño",buffs:"Mejoras",auto:"Selección automática",gearH:"Equipo y potenciales",skillsH:"Habilidades",copiesH:"Habilidades copiadas",pactsH:"Pactos · Juramentos · Mascotas",cardsH:"Cartas de esta partida",albumH:"Álbum de cartas eternas",statsH:"Estadísticas",sheetH:"Valores del panel",bonusH:"Fuentes de bonificación",dmgH:"Informe de daño",buffsH:"Comida · Altares · Mejoras",autoH:"Orden de selección automática de habilidades",items:" piezas",count:"",types:" tipos",sheets:" cartas",unnamed:"Personaje sin nombre",level:"Nivel",classLevel:"Nivel de clase",rebirth:"Renacimiento",tower:"Torre, piso",floor:"",frenzy:"Modo frenesí",endless:"Modo infinito",festival:"Festival",light:"Ruta de la luz",dark:"Ruta de la oscuridad",party:" jugadores",win:"Victoria",lose:"Derrota",version:"Versión",time:"Tiempo",kills:"Eliminaciones",zeny:"Zeny",oath:"Juramento",death:"Causa de la muerte",set:"Conjunto: ",active:"Activo",inactive:"Inactivo",set4:"Efecto de 4 piezas",four:"4 piezas: ",evolved:"Evolucionado",off:"Desactivado",sockets:"ranuras",eternal:"Carta eterna",gearFallback:"Equipo",socketed:"Cartas engarzadas (toca para ver detalles)",cardFallback:"Carta",emptySock:"Ranura vacía",eff:"Efectivo",base:"Base",desc:"Detalles",cap:"límite",totalDmg:"Daño total",dps:"Daño por segundo (DPS)",bestHit:"Mejor golpe",totalHits:"Impactos totales",crits:"Críticos",taken:"Daño recibido",healed:"Curación",hits:"impactos",best:"mejor",bossDmg:"Daño a jefes / MVP",takenRows:"Detalle del daño recibido",healRows:"Detalle de la curación",times:"veces",customOrder:"Orden personalizado",autoFill:"Relleno automático",favs:"Favoritos: ",fav:"★ Favorito",ban:"Prohibido",lim:"Límite Nv. ",out:"Al máximo / retirado",gone:"Excluido",shortNote:"Enlace corto: tus amigos lo abren y ven la configuración, sin instalar nada.",shortMade:"Enlace corto creado: tus amigos lo abren y ven la configuración, sin instalar nada.",genShort:"Creando enlace corto…",shortFail:"El servidor de enlaces cortos no está listo (puede que supabase_builds.sql aún no se haya aplicado); por ahora se usa el enlace con datos completos (unos ",chars:" caracteres).",fullNote:"Enlace con datos completos: todo el BD está comprimido en la URL (unos ",fullNote2:" caracteres), sin necesidad de servidor. Es muy largo y las aplicaciones de chat podrían cortarlo.",genFull:"Creando enlace con datos completos…",copied:"Enlace copiado: envíalo a tus amigos para que vean la configuración.",copiedFull:"Enlace con datos completos copiado (funciona sin servidor).",noLink:"Aún no hay ningún enlace para copiar.",copyFail:"No se pudo copiar; mantén pulsado / selecciona el enlace de arriba y cópialo manualmente.",loading:"Cargando ",loaded:"Cargado: ",loadedTail:". El enlace está arriba: cópialo para tus amigos.",loadFail:"Error al cargar, inténtalo de nuevo.",unknown:"No se ha reconocido ese contenido. Pega un código corto, un enlace oficial o un código completo MSB1.…, o suelta un archivo HTML/txt/json exportado.",linkBd:"el BD del enlace",reading:"Leyendo el archivo “",noBdInFile:"”: no se encontraron datos de BD. Asegúrate de que sea un archivo BD HTML/txt/json exportado del juego.",downloaded:"HTML del visor descargado. Ábrelo en un navegador o alójalo en Render / GitHub Pages para compartir BD mediante enlaces.",invalid:"Código o enlace no válido. Comprueba el contenido e inténtalo de nuevo.",oldBrowser:"Tu navegador es demasiado antiguo para esta función. Actualízalo o prueba con otro navegador.",noCompress:"Este navegador no admite la compresión necesaria. Actualízalo o prueba con otro navegador.",supabaseReply:"Supabase respondió ",shortServerFail:"No se pudo contactar el servidor de enlaces cortos o la tabla no está creada.",shortNotFound:"Enlace corto no encontrado: «",shortInvalid:"Los datos BD de ese enlace corto no se reconocieron.",relayFail:"No se pudo contactar el relay oficial. Abre ",relayFail2:" , selecciona todo y cópialo, luego pégalo aquí; o suelta un archivo HTML exportado.",codeNotFound:"Código no encontrado: «",codeNotFound2:"» (el relay respondió ",codeNotFound3:"). Revisa si hay errores o usa un archivo exportado.",relayInvalid:"La respuesta del relay no se reconoció; el código puede haber caducado.",shortGenFail:"No se pudo crear el enlace corto"},
+ ja:{title:"BDビューアー",intro:"BDの短縮コード（例：CW16EGMV）、公式リンク、またはBDの完全コード（MSB1.…）を貼り付けるか、ゲームから書き出したHTML/txt/jsonファイルをドロップすると、ビルド全体を表示できます。共有リンクが生成され、友達が開くだけでビルドを見られます。ゲームのインストールは不要です。",ph:"短縮コード / リンク / MSB1.…完全コードを貼り付け",view:"表示",example:"サンプルを読み込む",drop:"書き出したBDファイル（.html / .txt / .json）をここにドロップするか、",pick:"ファイルを選ぶ",baseLabel:"ビューアーのURL（Render / GitHub Pagesに公開した後に一度入力してください。下に完全なリンクが生成されます）",linkLabel:"このBDのリンク（友達にコピーして送ってください。開くとビルドが表示されます）",copy:"リンクをコピー",copyFull:"完全データリンクをコピー",footer:"このページは単一のHTMLファイルです。ブラウザで直接開く（file://）か、Render Static SiteやGitHub Pagesなどの静的ホスティングに置いてください。短縮リンク（#b=XXXXXXXX）は自分のSupabaseに保存されます。完全データリンクはBD全体をURLに圧縮するもので、サーバーは不要ですが、とても長くなります。",download:"このビューアーをダウンロード（単一HTMLファイル）",overlay:"離してBDファイルを読み込む",gear:"装備",skills:"スキル",copies:"コピー",pacts:"契約と誓約",cards:"カード",album:"永遠カード",stats:"ステータス",sheet:"パネル",bonus:"ボーナス",dmg:"ダメージ",buffs:"バフ",auto:"自動選択",gearH:"装備と潜在能力",skillsH:"スキル",copiesH:"コピースキル",pactsH:"契約・誓約・ペット",cardsH:"今回のカード",albumH:"永遠カードアルバム",statsH:"ステータス",sheetH:"パネル数値",bonusH:"ボーナスの内訳",dmgH:"ダメージレポート",buffsH:"料理・祭壇・バフ",autoH:"自動スキル選択順",items:"点",count:"個",types:"種",sheets:"枚",unnamed:"名前のないキャラクター",level:"レベル",classLevel:"職業レベル",rebirth:"転生",tower:"塔 第",floor:"層",frenzy:"狂熱モード",endless:"無限モード",festival:"フェスティバル",light:"光のルート",dark:"闇のルート",party:"人パーティー",win:"勝利",lose:"敗北",version:"バージョン",time:"時間",kills:"討伐数",zeny:"Zeny",oath:"誓約",death:"死因",set:"セット：",active:"有効",inactive:"無効",set4:"4点効果",four:"4点：",evolved:"進化",off:"無効化済み",sockets:"スロット",eternal:"永遠カード",gearFallback:"装備",socketed:"装着カード（タップで詳細）",cardFallback:"カード",emptySock:"空きスロット",eff:"有効値",base:"基礎",desc:"詳細",cap:"上限",totalDmg:"総ダメージ",dps:"秒間ダメージ（DPS）",bestHit:"最大の一撃",totalHits:"総ヒット数",crits:"クリティカル",taken:"被ダメージ",healed:"回復量",hits:"ヒット",best:"最大",bossDmg:"ボス / MVPダメージ",takenRows:"被ダメージの内訳",healRows:"回復の内訳",times:"回",customOrder:"カスタム順",autoFill:"自動補充",favs:"お気に入り：",fav:"★ お気に入り",ban:"禁止",lim:"上限 Lv ",out:"最大／除外済み",gone:"除外",shortNote:"短縮リンク：友達が開くだけでビルドを見られます。インストールは不要です。",shortMade:"短縮リンクを作成しました：友達が開くだけでビルドを見られます。インストールは不要です。",genShort:"短縮リンクを作成中…",shortFail:"短縮リンクのサーバーが準備できていません（supabase_builds.sqlがまだ適用されていない可能性があります）。代わりに完全データリンクを使います（約",chars:"文字）。",fullNote:"完全データリンク：BD全体がURLに圧縮されています（約",fullNote2:"文字）。サーバーは不要です。とても長いため、チャットアプリで途中で切れる場合があります。",genFull:"完全データリンクを作成中…",copied:"リンクをコピーしました。友達に送るとビルドを見られます。",copiedFull:"完全データリンクをコピーしました（サーバーなしで開けます）。",noLink:"コピーできるリンクがまだありません。",copyFail:"コピーできませんでした。上のリンクを長押し／全選択して手動でコピーしてください。",loading:"読み込み中 ",loaded:"読み込み完了：",loadedTail:"。リンクは上にあります。友達にコピーして送ってください。",loadFail:"読み込みに失敗しました。もう一度お試しください。",unknown:"内容を認識できませんでした。短縮コード、公式リンク、またはMSB1.…完全コードを貼り付けるか、書き出したHTML/txt/jsonファイルをドロップしてください。",linkBd:"リンク内のBD",reading:"ファイル「",noBdInFile:"」にBDデータが見つかりませんでした。ゲームから書き出したBDのHTML/txt/jsonファイルであることを確認してください。",downloaded:"ビューアーのHTMLをダウンロードしました。ブラウザで開くか、Render / GitHub Pagesに公開して、リンクでBDを共有してください。",invalid:"コードまたはリンクが無効です。内容を確認して、もう一度お試しください。",oldBrowser:"このブラウザは古すぎるため、この機能を使えません。ブラウザを更新するか、別のブラウザをお試しください。",noCompress:"このブラウザは必要な圧縮機能に対応していません。ブラウザを更新するか、別のブラウザをお試しください。",supabaseReply:"Supabaseの応答 ",shortServerFail:"短縮リンクのサーバーに接続できないか、テーブルが未作成です。",shortNotFound:"短縮リンクが見つかりません：「",shortInvalid:"その短縮リンク内のBDデータを認識できませんでした。",relayFail:"公式relayに接続できません。",relayFail2:" を開いて全選択・コピーし、ここに貼り付けるか、書き出したHTMLファイルをドロップしてください。",codeNotFound:"コードが見つかりません：「",codeNotFound2:"」（relayの応答 ",codeNotFound3:"）。入力ミスがないか確認するか、書き出したファイルを使ってください。",relayInvalid:"relayの応答を認識できませんでした。コードの有効期限が切れている可能性があります。",shortGenFail:"短縮リンクを作成できませんでした"},
+ th:{title:"ตัวดู BD",intro:"วางรหัสสั้น BD (เช่น CW16EGMV) ลิงก์ทางการ หรือรหัส BD แบบเต็ม (MSB1.…) หรือลากไฟล์ HTML ที่ส่งออกจากเกมเข้ามา เพื่อดูบิลด์ทั้งหมด จะมีการสร้างลิงก์สำหรับแชร์ — เพื่อนเปิดลิงก์ก็เห็นบิลด์ได้เลย ไม่ต้องติดตั้งเกม",ph:"วางรหัสสั้น / ลิงก์ / รหัสเต็ม MSB1.…",view:"ดู",example:"โหลดตัวอย่าง",drop:"ลากไฟล์ BD ที่ส่งออก (.html / .txt / .json) มาวางที่นี่ หรือ ",pick:"เลือกไฟล์",baseLabel:"URL ของตัวดู (กรอกครั้งเดียวหลังจากโฮสต์บน Render / GitHub Pages ลิงก์เต็มจะสร้างด้านล่าง)",linkLabel:"ลิงก์สำหรับ BD นี้ (คัดลอกให้เพื่อน — เปิดแล้วเห็นบิลด์เลย)",copy:"คัดลอกลิงก์",copyFull:"คัดลอกลิงก์ข้อมูลเต็ม",footer:"หน้านี้เป็นไฟล์ HTML ไฟล์เดียว: เปิดในเบราว์เซอร์ได้โดยตรง (file://) หรือโฮสต์บน Render Static Site, GitHub Pages ฯลฯ ลิงก์สั้น (#b=XXXXXXXX) เก็บไว้ใน Supabase ของคุณเอง ส่วนลิงก์ข้อมูลเต็มจะแพ็ก BD ทั้งหมดลงใน URL — ไม่ต้องใช้เซิร์ฟเวอร์ แต่ยาวมาก",download:"ดาวน์โหลดตัวดูนี้ (ไฟล์ HTML เดียว)",overlay:"ปล่อยเพื่อโหลดไฟล์ BD",gear:"อุปกรณ์",skills:"สกิล",copies:"คัดลอก",pacts:"พันธสัญญาและคำสาบาน",cards:"การ์ด",album:"การ์ดนิรันดร์",stats:"ค่าสถานะ",sheet:"แผงข้อมูล",bonus:"โบนัส",dmg:"ความเสียหาย",buffs:"บัฟ",auto:"เลือกอัตโนมัติ",gearH:"อุปกรณ์และศักยภาพ",skillsH:"สกิล",copiesH:"สกิลที่คัดลอก",pactsH:"พันธสัญญา · คำสาบาน · สัตว์เลี้ยง",cardsH:"การ์ดในรอบนี้",albumH:"อัลบั้มการ์ดนิรันดร์",statsH:"ค่าสถานะ",sheetH:"ค่าในแผงข้อมูล",bonusH:"แหล่งที่มาของโบนัส",dmgH:"รายงานความเสียหาย",buffsH:"อาหาร · แท่นบูชา · บัฟ",autoH:"ลำดับการเลือกสกิลอัตโนมัติ",items:" ชิ้น",count:"",types:" ชนิด",sheets:" ใบ",unnamed:"ตัวละครไม่มีชื่อ",level:"เลเวล",classLevel:"เลเวลคลาส",rebirth:"เกิดใหม่",tower:"หอคอย ชั้น",floor:"",frenzy:"โหมดคลั่ง",endless:"โหมดไร้สิ้นสุด",festival:"เทศกาล",light:"เส้นทางแสง",dark:"เส้นทางมืด",party:" คนในทีม",win:"ชนะ",lose:"พ่ายแพ้",version:"เวอร์ชัน",time:"เวลา",kills:"สังหาร",zeny:"เซนี",oath:"คำสาบาน",death:"สาเหตุการตาย",set:"เซ็ต: ",active:"เปิดใช้งาน",inactive:"ไม่เปิดใช้งาน",set4:"เอฟเฟกต์ 4 ชิ้น",four:"4 ชิ้น: ",evolved:"วิวัฒนาการแล้ว",off:"ปิดใช้งาน",sockets:"ช่องใส่",eternal:"การ์ดนิรันดร์",gearFallback:"อุปกรณ์",socketed:"การ์ดที่ใส่ไว้ (แตะเพื่อดูรายละเอียด)",cardFallback:"การ์ด",emptySock:"ช่องว่าง",eff:"มีผลจริง",base:"พื้นฐาน",desc:"รายละเอียด",cap:"เพดาน",totalDmg:"ความเสียหายรวม",dps:"ความเสียหายต่อวินาที (DPS)",bestHit:"การโจมตีที่ดีที่สุด",totalHits:"การโจมตีโดนทั้งหมด",crits:"คริติคอล",taken:"ความเสียหายที่ได้รับ",healed:"การรักษา",hits:"ครั้งที่โดน",best:"ดีที่สุด",bossDmg:"ความเสียหายต่อบอส / MVP",takenRows:"รายละเอียดความเสียหายที่ได้รับ",healRows:"รายละเอียดการรักษา",times:"ครั้ง",customOrder:"ลำดับที่กำหนดเอง",autoFill:"เติมอัตโนมัติ",favs:"รายการโปรด: ",fav:"★ โปรด",ban:"แบน",lim:"เพดาน Lv ",out:"เต็ม / นำออกแล้ว",gone:"ตัดออก",shortNote:"ลิงก์สั้น: เพื่อนเปิดแล้วเห็นบิลด์เลย ไม่ต้องติดตั้ง",shortMade:"สร้างลิงก์สั้นแล้ว: เพื่อนเปิดแล้วเห็นบิลด์เลย ไม่ต้องติดตั้ง",genShort:"กำลังสร้างลิงก์สั้น…",shortFail:"เซิร์ฟเวอร์ลิงก์สั้นยังไม่พร้อม (อาจยังไม่ได้ใช้ supabase_builds.sql) ตอนนี้ใช้ลิงก์ข้อมูลเต็มแทน (ประมาณ ",chars:" ตัวอักษร)",fullNote:"ลิงก์ข้อมูลเต็ม: BD ทั้งหมดถูกแพ็กลงใน URL (ประมาณ ",fullNote2:" ตัวอักษร) ไม่ต้องใช้เซิร์ฟเวอร์ ลิงก์ยาวมากและอาจถูกตัดทอนโดยแอปแชท",genFull:"กำลังสร้างลิงก์ข้อมูลเต็ม…",copied:"คัดลอกลิงก์แล้ว — ส่งให้เพื่อนเพื่อดูบิลด์ได้เลย",copiedFull:"คัดลอกลิงก์ข้อมูลเต็มแล้ว (ใช้ได้โดยไม่ต้องมีเซิร์ฟเวอร์)",noLink:"ยังไม่มีลิงก์ให้คัดลอก",copyFail:"คัดลอกไม่สำเร็จ กรุณากดค้าง / เลือกลิงก์ด้านบนแล้วคัดลอกเอง",loading:"กำลังโหลด ",loaded:"โหลดแล้ว: ",loadedTail:" ลิงก์อยู่ด้านบน — คัดลอกให้เพื่อนได้เลย",loadFail:"โหลดไม่สำเร็จ กรุณาลองอีกครั้ง",unknown:"ไม่รู้จักเนื้อหานั้น กรุณาวางรหัสสั้น ลิงก์ทางการ หรือรหัสเต็ม MSB1.… หรือลากไฟล์ HTML ที่ส่งออกเข้ามา",linkBd:"BD ในลิงก์",reading:"กำลังอ่านไฟล์ “",noBdInFile:"” — ไม่พบข้อมูล BD ในไฟล์ โปรดตรวจสอบว่าเป็นไฟล์ BD แบบ HTML/ข้อความที่ส่งออกจากเกม",downloaded:"ดาวน์โหลด HTML ของตัวดูแล้ว เปิดในเบราว์เซอร์หรือโฮสต์บน Render / GitHub Pages เพื่อแชร์ BD ด้วยลิงก์",invalid:"รหัสหรือลิงก์ BD ไม่ถูกต้อง",oldBrowser:"เบราว์เซอร์ของคุณเก่าเกินไป กรุณาอัปเดตเบราว์เซอร์แล้วลองอีกครั้ง",noCompress:"เบราว์เซอร์นี้ไม่รองรับการบีบอัดข้อมูล จึงสร้างลิงก์ข้อมูลเต็มไม่ได้",supabaseReply:"Supabase ตอบกลับ ",shortServerFail:"เชื่อมต่อเซิร์ฟเวอร์ลิงก์สั้นไม่ได้ หรือยังไม่ได้สร้างตาราง",shortNotFound:"ไม่พบลิงก์สั้น: “",shortInvalid:"ไม่รู้จักข้อมูล BD ในลิงก์สั้นนั้น",relayFail:"เชื่อมต่อ relay ทางการไม่ได้ เปิด ",relayFail2:" เลือกทั้งหมดแล้วคัดลอกมาวางที่นี่ หรือลากไฟล์ HTML ที่ส่งออกเข้ามา",codeNotFound:"ไม่พบรหัส: “",codeNotFound2:"” (relay ตอบกลับ ",codeNotFound3:") โปรดตรวจสอบว่าพิมพ์ผิดหรือไม่ หรือใช้ไฟล์ที่ส่งออก",relayInvalid:"ไม่รู้จักการตอบกลับของ relay รหัสอาจหมดอายุแล้ว",shortGenFail:"สร้างลิงก์สั้นไม่สำเร็จ"},
+ de:{title:"BD-Viewer",intro:"Füge einen BD-Kurzcode (z. B. CW16EGMV), einen offiziellen Link oder einen vollständigen BD-Code (MSB1.…) ein oder ziehe eine aus dem Spiel exportierte HTML-Datei hierher, um den vollständigen Build anzusehen. Es wird ein Freigabelink erstellt — Freunde öffnen ihn und sehen den Build, ganz ohne Spielinstallation.",ph:"Kurzcode / Link / vollständigen MSB1.…-Code einfügen",view:"Ansehen",example:"Beispiel laden",drop:"Ziehe eine exportierte BD-Datei (.html / .txt / .json) hierher oder ",pick:"wähle eine Datei",baseLabel:"Viewer-URL (einmal nach dem Hosten auf Render / GitHub Pages eintragen; der vollständige Link wird unten erstellt)",linkLabel:"Link für diesen BD (kopiere ihn für Freunde — beim Öffnen wird der Build angezeigt)",copy:"Link kopieren",copyFull:"Link mit vollständigen Daten kopieren",footer:"Diese Seite ist eine einzelne HTML-Datei: Öffne sie direkt im Browser (file://) oder hoste sie auf Render Static Site, GitHub Pages usw. Kurzlinks (#b=XXXXXXXX) werden in deinem eigenen Supabase gespeichert; der Link mit vollständigen Daten packt den gesamten BD in die URL — kein Server nötig, aber sehr lang.",download:"Diesen Viewer herunterladen (einzelne HTML-Datei)",overlay:"Loslassen, um die BD-Datei zu laden",gear:"Ausrüstung",skills:"Fähigkeiten",copies:"Kopiert",pacts:"Pakte & Eide",cards:"Karten",album:"Ewige Karten",stats:"Werte",sheet:"Panel",bonus:"Boni",dmg:"Schaden",buffs:"Buffs",auto:"Auto-Auswahl",gearH:"Ausrüstung & Potenziale",skillsH:"Fähigkeiten",copiesH:"Kopierte Fähigkeiten",pactsH:"Pakte · Eide · Begleiter",cardsH:"Karten dieses Laufs",albumH:"Album der Ewigen Karten",statsH:"Werte",sheetH:"Panelwerte",bonusH:"Bonusquellen",dmgH:"Schadensbericht",buffsH:"Essen · Altäre · Buffs",autoH:"Reihenfolge der automatischen Fähigkeitsauswahl",items:" Teile",count:"",types:" Typen",sheets:" Karten",unnamed:"Unbenannter Charakter",level:"Level",classLevel:"Klassenlevel",rebirth:"Wiedergeburt",tower:"Turm, Ebene",floor:"",frenzy:"Rauschmodus",endless:"Endlosmodus",festival:"Festival",light:"Lichtroute",dark:"Dunkelroute",party:"-Spieler-Gruppe",win:"Sieg",lose:"Niederlage",version:"Version",time:"Zeit",kills:"Kills",zeny:"Zeny",oath:"Eid",death:"Todesursache",set:"Set: ",active:"Aktiv",inactive:"Inaktiv",set4:"4-Teile-Effekt",four:"4 Teile: ",evolved:"Entwickelt",off:"Deaktiviert",sockets:"Sockel",eternal:"Ewige Karte",gearFallback:"Ausrüstung",socketed:"Gesockelte Karten (tippen für Details)",cardFallback:"Karte",emptySock:"Leerer Sockel",eff:"Effektiv",base:"Basis",desc:"Details",cap:"Obergrenze",totalDmg:"Gesamtschaden",dps:"Schaden pro Sekunde (DPS)",bestHit:"Bester Treffer",totalHits:"Treffer insgesamt",crits:"Kritische Treffer",taken:"Erlittener Schaden",healed:"Heilung",hits:"Treffer",best:"bester",bossDmg:"Boss- / MVP-Schaden",takenRows:"Aufschlüsselung des erlittenen Schadens",healRows:"Aufschlüsselung der Heilung",times:"Mal",customOrder:"Benutzerdefinierte Reihenfolge",autoFill:"Automatisch auffüllen",favs:"Favoriten: ",fav:"★ Favorit",ban:"Gesperrt",lim:"Obergrenze Lv ",out:"Maximal / entfernt",gone:"Ausgeschlossen",shortNote:"Kurzlink: Freunde öffnen ihn und sehen den Build, keine Installation nötig.",shortMade:"Kurzlink erstellt: Freunde öffnen ihn und sehen den Build, keine Installation nötig.",genShort:"Kurzlink wird erstellt…",shortFail:"Kurzlink-Server nicht bereit (supabase_builds.sql wurde möglicherweise noch nicht angewendet); vorerst wird der Link mit vollständigen Daten verwendet (ca. ",chars:" Zeichen).",fullNote:"Link mit vollständigen Daten: Der gesamte BD ist in die URL gepackt (ca. ",fullNote2:" Zeichen), kein Server nötig. Er ist sehr lang und kann von Chat-Apps abgeschnitten werden.",genFull:"Link mit vollständigen Daten wird erstellt…",copied:"Link kopiert — sende ihn an Freunde, um den Build anzusehen.",copiedFull:"Link mit vollständigen Daten kopiert (funktioniert ohne Server).",noLink:"Noch kein Link zum Kopieren vorhanden.",copyFail:"Kopieren fehlgeschlagen; halte den Link oben gedrückt / wähle ihn aus und kopiere ihn manuell.",loading:"Lade ",loaded:"Geladen: ",loadedTail:". Der Link steht oben — kopiere ihn für Freunde.",loadFail:"Laden fehlgeschlagen, bitte versuche es erneut.",unknown:"Das konnte nicht erkannt werden. Füge einen Kurzcode, offiziellen Link oder vollständigen MSB1.…-Code ein oder ziehe eine exportierte HTML-Datei hierher.",linkBd:"den BD im Link",reading:"Datei “",noBdInFile:"” wird gelesen — keine BD-Daten darin gefunden. Stelle sicher, dass es eine aus dem Spiel exportierte BD-HTML-/Textdatei ist.",downloaded:"Viewer-HTML heruntergeladen. Öffne sie im Browser oder hoste sie auf Render / GitHub Pages, um BDs per Link zu teilen.",invalid:"Ungültiger BD-Code oder Link.",oldBrowser:"Dein Browser ist zu alt. Bitte aktualisiere deinen Browser und versuche es erneut.",noCompress:"Dieser Browser unterstützt keine Komprimierung, daher kann kein Link mit vollständigen Daten erstellt werden.",supabaseReply:"Supabase antwortete ",shortServerFail:"Kurzlink-Server nicht erreichbar oder Tabelle nicht eingerichtet.",shortNotFound:"Kurzlink nicht gefunden: „",shortInvalid:"Die BD-Daten in diesem Kurzlink wurden nicht erkannt.",relayFail:"Offizielles Relay nicht erreichbar. Öffne ",relayFail2:" , markiere alles und kopiere es hierher; oder ziehe eine exportierte HTML-Datei hierher.",codeNotFound:"Code nicht gefunden: „",codeNotFound2:"“ (Relay antwortete ",codeNotFound3:"). Prüfe auf Tippfehler oder verwende eine exportierte Datei.",relayInvalid:"Die Relay-Antwort wurde nicht erkannt; der Code ist möglicherweise abgelaufen.",shortGenFail:"Kurzlink konnte nicht erstellt werden"},
+ fr:{title:"Visionneuse de BD",intro:"Collez un code court BD (par ex. CW16EGMV), un lien officiel ou un code BD complet (MSB1.…), ou déposez un fichier HTML/TXT/JSON exporté du jeu pour voir le build complet. Un lien de partage est généré : vos amis l'ouvrent et voient le build, sans installer le jeu.",ph:"Collez un code court / lien / code complet MSB1.…",view:"Voir",example:"Charger l'exemple",drop:"Déposez ici un fichier BD exporté (.html / .txt / .json), ou ",pick:"choisissez un fichier",baseLabel:"URL de la visionneuse (à remplir une fois après l'hébergement sur Render / GitHub Pages ; le lien complet est créé ci-dessous)",linkLabel:"Lien de ce BD (copiez-le pour vos amis : l'ouvrir affiche le build)",copy:"Copier le lien",copyFull:"Copier le lien avec données complètes",footer:"Cette page est un seul fichier HTML : ouvrez-la directement dans un navigateur (file://) ou hébergez-la sur Render Static Site, GitHub Pages, etc. Les liens courts (#b=XXXXXXXX) sont stockés dans votre propre Supabase ; le lien avec données complètes intègre tout le BD dans l'URL — aucun serveur nécessaire, mais il est très long.",download:"Télécharger cette visionneuse (fichier HTML unique)",overlay:"Relâchez pour charger le fichier BD",gear:"Équipement",skills:"Compétences",copies:"Copiées",pacts:"Pactes et serments",cards:"Cartes",album:"Cartes éternelles",stats:"Statistiques",sheet:"Panneau",bonus:"Bonus",dmg:"Dégâts",buffs:"Améliorations",auto:"Choix auto",gearH:"Équipement et potentiels",skillsH:"Compétences",copiesH:"Compétences copiées",pactsH:"Pactes · Serments · Familiers",cardsH:"Cartes de cette partie",albumH:"Album de cartes éternelles",statsH:"Statistiques",sheetH:"Valeurs du panneau",bonusH:"Sources de bonus",dmgH:"Rapport de dégâts",buffsH:"Nourriture · Autels · Améliorations",autoH:"Ordre de choix automatique des compétences",items:" pièces",count:"",types:" types",sheets:" cartes",unnamed:"Personnage sans nom",level:"Niveau",classLevel:"Niveau de classe",rebirth:"Renaissance",tower:"Tour, étage ",floor:"",frenzy:"Mode frénésie",endless:"Mode sans fin",festival:"Festival",light:"Voie de la lumière",dark:"Voie des ténèbres",party:" joueurs",win:"Victoire",lose:"Défaite",version:"Version",time:"Temps",kills:"Éliminations",zeny:"Zeny",oath:"Serment",death:"Cause du décès",set:"Ensemble : ",active:"Actif",inactive:"Inactif",set4:"Effet 4 pièces",four:"4 pièces : ",evolved:"Évolué",off:"Désactivé",sockets:"emplacements",eternal:"Carte éternelle",gearFallback:"Équipement",socketed:"Cartes serties (touchez pour les détails)",cardFallback:"Carte",emptySock:"Emplacement vide",eff:"Effectif",base:"Base",desc:"Détails",cap:"plafond",totalDmg:"Dégâts totaux",dps:"Dégâts par seconde (DPS)",bestHit:"Meilleur coup",totalHits:"Coups totaux",crits:"Critiques",taken:"Dégâts subis",healed:"Soins",hits:"coups",best:"meilleur",bossDmg:"Dégâts aux boss / MVP",takenRows:"Détail des dégâts subis",healRows:"Détail des soins",times:"fois",customOrder:"Ordre personnalisé",autoFill:"Remplissage auto",favs:"Favoris : ",fav:"★ Favori",ban:"Interdit",lim:"Plafond Nv. ",out:"Max. / retiré",gone:"Exclu",shortNote:"Lien court : vos amis l'ouvrent et voient le build, sans installation.",shortMade:"Lien court créé : vos amis l'ouvrent et voient le build, sans installation.",genShort:"Création du lien court…",shortFail:"Le serveur de liens courts n'est pas prêt (supabase_builds.sql n'est peut-être pas encore appliqué) ; utilisation du lien avec données complètes pour le moment (environ ",chars:" caractères).",fullNote:"Lien avec données complètes : tout le BD est intégré à l'URL (environ ",fullNote2:" caractères), aucun serveur nécessaire. Il est très long et peut être tronqué par les applications de discussion.",genFull:"Création du lien avec données complètes…",copied:"Lien copié — envoyez-le à vos amis pour voir le build.",copiedFull:"Lien avec données complètes copié (fonctionne sans serveur).",noLink:"Aucun lien à copier pour le moment.",copyFail:"Échec de la copie ; appuyez longuement / sélectionnez le lien ci-dessus et copiez-le manuellement.",loading:"Chargement de ",loaded:"Chargé : ",loadedTail:". Le lien est ci-dessus — copiez-le pour vos amis.",loadFail:"Échec du chargement, veuillez réessayer.",unknown:"Contenu non reconnu. Collez un code court, un lien officiel ou un code complet MSB1.…, ou déposez un fichier HTML/TXT/JSON exporté.",linkBd:"le BD du lien",reading:"Lecture du fichier « ",noBdInFile:" » — aucune donnée BD trouvée. Assurez-vous qu'il s'agit d'un fichier BD HTML/TXT/JSON exporté du jeu.",downloaded:"Visionneuse HTML téléchargée. Ouvrez-la dans un navigateur ou hébergez-la sur Render / GitHub Pages pour partager des BD par lien.",invalid:"Code ou lien invalide.",oldBrowser:"Votre navigateur est trop ancien pour cette fonction. Mettez-le à jour ou essayez un navigateur récent.",noCompress:"La compression n'est pas prise en charge par ce navigateur.",supabaseReply:"Supabase a répondu ",shortServerFail:"Serveur de liens courts injoignable ou table non créée.",shortNotFound:"Lien court introuvable : « ",shortInvalid:"Les données BD de ce lien court n'ont pas été reconnues.",relayFail:"Relay officiel injoignable. Ouvrez ",relayFail2:" , tout sélectionner et copier, puis collez ici ; ou déposez un fichier HTML exporté.",codeNotFound:"Code introuvable : « ",codeNotFound2:" » (le relay a répondu ",codeNotFound3:"). Vérifiez les fautes de frappe ou utilisez un fichier exporté.",relayInvalid:"La réponse du relay n'a pas été reconnue ; le code a peut-être expiré.",shortGenFail:"Échec de la création du lien court"},
+ pt:{title:"Visualizador de BD",intro:"Cole um código curto de BD (ex.: CW16EGMV), um link oficial ou um código BD completo (MSB1.…), ou solte um arquivo HTML/TXT/JSON exportado do jogo para ver a build completa. Um link de compartilhamento é gerado — seus amigos abrem e veem a build, sem precisar instalar o jogo.",ph:"Cole código curto / link / código completo MSB1.…",view:"Ver",example:"Carregar exemplo",drop:"Solte aqui um arquivo BD exportado (.html / .txt / .json), ou ",pick:"escolha um arquivo",baseLabel:"URL do visualizador (preencha uma vez após hospedar no Render / GitHub Pages; o link completo é montado abaixo)",linkLabel:"Link desta BD (copie para os amigos — ao abrir, a build é exibida)",copy:"Copiar link",copyFull:"Copiar link com dados completos",footer:"Esta página é um único arquivo HTML: abra-a diretamente no navegador (file://) ou hospede-a no Render Static Site, GitHub Pages etc. Links curtos (#b=XXXXXXXX) ficam armazenados no seu próprio Supabase; o link com dados completos coloca toda a BD na URL — sem servidor, mas muito longo.",download:"Baixar este visualizador (arquivo HTML único)",overlay:"Solte para carregar o arquivo BD",gear:"Equipamento",skills:"Habilidades",copies:"Copiadas",pacts:"Pactos e Juramentos",cards:"Cartas",album:"Cartas Eternas",stats:"Atributos",sheet:"Painel",bonus:"Bônus",dmg:"Dano",buffs:"Buffs",auto:"Escolha automática",gearH:"Equipamento e Potenciais",skillsH:"Habilidades",copiesH:"Habilidades Copiadas",pactsH:"Pactos · Juramentos · Mascotes",cardsH:"Cartas desta Partida",albumH:"Álbum de Cartas Eternas",statsH:"Atributos",sheetH:"Valores do Painel",bonusH:"Fontes de Bônus",dmgH:"Relatório de Dano",buffsH:"Comida · Altares · Buffs",autoH:"Ordem de Escolha Automática de Habilidades",items:" peças",count:"",types:" tipos",sheets:" cartas",unnamed:"Personagem sem nome",level:"Nível",classLevel:"Nível de classe",rebirth:"Renascimento",tower:"Torre, andar ",floor:"",frenzy:"Modo frenesi",endless:"Modo infinito",festival:"Festival",light:"Rota da luz",dark:"Rota das trevas",party:" jogadores",win:"Vitória",lose:"Derrota",version:"Versão",time:"Tempo",kills:"Abates",zeny:"Zeny",oath:"Juramento",death:"Causa da morte",set:"Conjunto: ",active:"Ativo",inactive:"Inativo",set4:"Efeito de 4 peças",four:"4 peças: ",evolved:"Evoluído",off:"Desativado",sockets:"encaixes",eternal:"Carta eterna",gearFallback:"Equipamento",socketed:"Cartas encaixadas (toque para detalhes)",cardFallback:"Carta",emptySock:"Encaixe vazio",eff:"Efetivo",base:"Base",desc:"Detalhes",cap:"limite",totalDmg:"Dano total",dps:"Dano por segundo (DPS)",bestHit:"Melhor golpe",totalHits:"Total de acertos",crits:"Críticos",taken:"Dano recebido",healed:"Cura",hits:"acertos",best:"melhor",bossDmg:"Dano em chefes / MVP",takenRows:"Detalhes do dano recebido",healRows:"Detalhes da cura",times:"vezes",customOrder:"Ordem personalizada",autoFill:"Preenchimento automático",favs:"Favoritos: ",fav:"★ Favorito",ban:"Banido",lim:"Limite Nv. ",out:"No máximo / removido",gone:"Excluído",shortNote:"Link curto: seus amigos abrem e veem a build, sem instalação.",shortMade:"Link curto criado: seus amigos abrem e veem a build, sem instalação.",genShort:"Criando link curto…",shortFail:"O servidor de links curtos não está pronto (supabase_builds.sql talvez ainda não tenha sido aplicado); usando o link com dados completos por enquanto (cerca de ",chars:" caracteres).",fullNote:"Link com dados completos: toda a BD está na URL (cerca de ",fullNote2:" caracteres), sem servidor. Ele é muito longo e pode ser cortado por aplicativos de conversa.",genFull:"Criando link com dados completos…",copied:"Link copiado — envie para os amigos verem a build.",copiedFull:"Link com dados completos copiado (funciona sem servidor).",noLink:"Ainda não há link para copiar.",copyFail:"Falha ao copiar; pressione e segure / selecione o link acima e copie manualmente.",loading:"Carregando ",loaded:"Carregado: ",loadedTail:". O link está acima — copie para os amigos.",loadFail:"Falha ao carregar, tente novamente.",unknown:"Não foi possível reconhecer isso. Cole um código curto, link oficial ou código completo MSB1.…, ou solte um arquivo HTML/TXT/JSON exportado.",linkBd:"a BD do link",reading:"Lendo o arquivo “",noBdInFile:"” — nenhum dado de BD encontrado nele. Verifique se é um arquivo BD HTML/TXT/JSON exportado do jogo.",downloaded:"Visualizador HTML baixado. Abra-o no navegador ou hospede-o no Render / GitHub Pages para compartilhar BDs por link.",invalid:"Código ou link inválido.",oldBrowser:"Seu navegador é muito antigo para este recurso. Atualize-o ou tente um navegador recente.",noCompress:"A compactação não é compatível com este navegador.",supabaseReply:"Supabase respondeu ",shortServerFail:"Não foi possível contactar o servidor de links curtos ou a tabela não foi criada.",shortNotFound:"Link curto não encontrado: “",shortInvalid:"Os dados BD desse link curto não foram reconhecidos.",relayFail:"Não foi possível contactar o relay oficial. Abra ",relayFail2:" , selecione tudo e copie, depois cole aqui; ou solte um arquivo HTML exportado.",codeNotFound:"Código não encontrado: “",codeNotFound2:"” (o relay respondeu ",codeNotFound3:"). Verifique erros de digitação ou use um arquivo exportado.",relayInvalid:"A resposta do relay não foi reconhecida; o código pode ter expirado.",shortGenFail:"Falha ao criar o link curto"},
+ ru:{title:"Просмотр BD",intro:"Вставьте короткий код BD (например, CW16EGMV), официальную ссылку или полный код BD (MSB1.…) либо перетащите экспортированный из игры файл HTML/TXT/JSON, чтобы посмотреть весь билд. Будет создана ссылка для отправки — друзья откроют её и увидят билд, устанавливать игру не нужно.",ph:"Вставьте короткий код / ссылку / полный код MSB1.…",view:"Просмотр",example:"Загрузить пример",drop:"Перетащите сюда экспортированный файл BD (.html / .txt / .json), или ",pick:"выберите файл",baseLabel:"URL просмотрщика (заполните один раз после размещения на Render / GitHub Pages; полная ссылка соберётся ниже)",linkLabel:"Ссылка на этот BD (скопируйте для друзей — при открытии покажется билд)",copy:"Копировать ссылку",copyFull:"Копировать ссылку с полными данными",footer:"Эта страница — один HTML-файл: откройте её прямо в браузере (file://) или разместите на Render Static Site, GitHub Pages и т. п. Короткие ссылки (#b=XXXXXXXX) хранятся в вашем собственном Supabase; ссылка с полными данными упаковывает весь BD в URL — сервер не нужен, но ссылка очень длинная.",download:"Скачать этот просмотрщик (один HTML-файл)",overlay:"Отпустите, чтобы загрузить файл BD",gear:"Снаряжение",skills:"Навыки",copies:"Скопированные",pacts:"Договоры и клятвы",cards:"Карты",album:"Вечные карты",stats:"Характеристики",sheet:"Панель",bonus:"Бонусы",dmg:"Урон",buffs:"Усиления",auto:"Автовыбор",gearH:"Снаряжение и потенциалы",skillsH:"Навыки",copiesH:"Скопированные навыки",pactsH:"Договоры · Клятвы · Питомцы",cardsH:"Карты этого забега",albumH:"Альбом вечных карт",statsH:"Характеристики",sheetH:"Значения панели",bonusH:"Источники бонусов",dmgH:"Отчёт об уроне",buffsH:"Еда · Алтари · Усиления",autoH:"Порядок автовыбора навыков",items:" шт.",count:"",types:" типов",sheets:" карт",unnamed:"Персонаж без имени",level:"Уровень",classLevel:"Уровень класса",rebirth:"Перерождение",tower:"Башня, этаж ",floor:"",frenzy:"Режим неистовства",endless:"Бесконечный режим",festival:"Фестиваль",light:"Путь света",dark:"Путь тьмы",party:" игроков",win:"Победа",lose:"Поражение",version:"Версия",time:"Время",kills:"Убийства",zeny:"Зени",oath:"Клятва",death:"Причина смерти",set:"Комплект: ",active:"Активно",inactive:"Неактивно",set4:"Эффект 4 предметов",four:"4 предмета: ",evolved:"Эволюционировал",off:"Отключено",sockets:"слотов",eternal:"Вечная карта",gearFallback:"Снаряжение",socketed:"Вставленные карты (нажмите для подробностей)",cardFallback:"Карта",emptySock:"Пустой слот",eff:"Эффективно",base:"База",desc:"Подробности",cap:"предел",totalDmg:"Общий урон",dps:"Урон в секунду (DPS)",bestHit:"Лучший удар",totalHits:"Всего попаданий",crits:"Криты",taken:"Полученный урон",healed:"Лечение",hits:"ударов",best:"лучший",bossDmg:"Урон по боссам / MVP",takenRows:"Детализация полученного урона",healRows:"Детализация лечения",times:"раз",customOrder:"Свой порядок",autoFill:"Автозаполнение",favs:"Избранное: ",fav:"★ Избранное",ban:"Запрещено",lim:"Предел ур. ",out:"Макс. / удалено",gone:"Исключено",shortNote:"Короткая ссылка: друзья откроют её и увидят билд, установка не нужна.",shortMade:"Короткая ссылка создана: друзья откроют её и увидят билд, установка не нужна.",genShort:"Создание короткой ссылки…",shortFail:"Сервер коротких ссылок не готов (возможно, supabase_builds.sql ещё не применён); пока используется ссылка с полными данными (около ",chars:" символов).",fullNote:"Ссылка с полными данными: весь BD упакован в URL (около ",fullNote2:" символов), сервер не нужен. Она очень длинная и может обрезаться в мессенджерах.",genFull:"Создание ссылки с полными данными…",copied:"Ссылка скопирована — отправьте её друзьям, чтобы они посмотрели билд.",copiedFull:"Ссылка с полными данными скопирована (работает без сервера).",noLink:"Пока нет ссылки для копирования.",copyFail:"Не удалось скопировать; нажмите и удерживайте / выделите ссылку выше и скопируйте вручную.",loading:"Загрузка ",loaded:"Загружено: ",loadedTail:". Ссылка выше — скопируйте её для друзей.",loadFail:"Не удалось загрузить, попробуйте ещё раз.",unknown:"Не удалось распознать это. Вставьте короткий код, официальную ссылку или полный код MSB1.… либо перетащите экспортированный файл HTML/TXT/JSON.",linkBd:"BD по ссылке",reading:"Чтение файла «",noBdInFile:"» — данных BD в нём не найдено. Убедитесь, что это экспортированный из игры файл BD HTML/TXT/JSON.",downloaded:"HTML-просмотрщик скачан. Откройте его в браузере или разместите на Render / GitHub Pages, чтобы делиться BD по ссылкам.",invalid:"Недействительный код или ссылка.",oldBrowser:"Ваш браузер слишком устарел для этой функции. Обновите его или попробуйте современный браузер.",noCompress:"Сжатие не поддерживается в этом браузере.",supabaseReply:"Supabase ответил ",shortServerFail:"Не удалось связаться с сервером коротких ссылок или таблица не создана.",shortNotFound:"Короткая ссылка не найдена: «",shortInvalid:"Данные BD в этой короткой ссылке не распознаны.",relayFail:"Не удалось связаться с официальным relay. Откройте ",relayFail2:" , выделите всё и скопируйте, затем вставьте сюда; или перетащите экспортированный HTML-файл.",codeNotFound:"Код не найден: «",codeNotFound2:"» (relay ответил ",codeNotFound3:"). Проверьте опечатки или используйте экспортированный файл.",relayInvalid:"Ответ relay не распознан; срок действия кода мог истечь.",shortGenFail:"Не удалось создать короткую ссылку"}
 };
-function t(k){return (STR[LANG]&&STR[LANG][k])||STR.zh[k]||k}
+function t(k){return (STR[LANG]&&STR[LANG][k])||STR.en[k]||STR.zh_TW[k]||k}
 function applyLang(){
-  document.documentElement.lang=LANG==="en"?"en":"zh-Hant";
+  document.documentElement.lang=LANG==="zh_TW"?"zh-Hant":LANG;
   document.title="Midgard "+t("title");
   $("titleSpan").textContent=t("title");$("introP").textContent=t("intro");
   input.placeholder=t("ph");$("goBtn").textContent=t("view");$("exampleBtn").textContent=t("example");
@@ -258,18 +262,17 @@ function applyLang(){
   $("baseLabel").textContent=t("baseLabel");$("linkLabel").textContent=t("linkLabel");
   $("copyBtn").textContent=t("copy");$("copyFullBtn").textContent=t("copyFull");
   $("footerText").textContent=t("footer");$("downloadBtn").textContent=t("download");
-  $("overlay").textContent=t("overlay");$("pdfTitle").textContent=t("pdfTextTitle");
-  $("langZh").classList.toggle("on",LANG==="zh");$("langEn").classList.toggle("on",LANG==="en");
+  $("overlay").textContent=t("overlay");
+  Array.prototype.forEach.call(document.querySelectorAll("#langBar button"),function(b){var on=b.getAttribute("data-lang")===LANG;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
 }
 function setLang(l){
-  LANG=l;
+  LANG=normLang(l)||"en";l=LANG;
   try{localStorage.setItem("bd-viewer-lang",l)}catch(e){}
   try{var u=new URL(location.href);u.searchParams.set("lang",l);history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}
   applyLang();
   if(currentRawDoc){currentDoc=mergeLang(currentRawDoc);render(currentDoc);if(currentShortId)linkNote.textContent=t("shortNote")}
 }
-$("langZh").addEventListener("click",function(){setLang("zh")});
-$("langEn").addEventListener("click",function(){setLang("en")});
+$("langBar").addEventListener("click",function(e){var b=e.target.closest?e.target.closest("button[data-lang]"):null;if(b)setLang(b.getAttribute("data-lang"))});
 function iconHtml(c,small){
   if(!isObj(c)||!c.icon||c.icon.indexOf('cards/')===0||!/^(item_icons|skill_icons|job_icons|element_icons)\/[\w@.-]+$/.test(c.icon))return"";
   var card=c.icon.indexOf("cards/")===0;
@@ -278,7 +281,7 @@ function iconHtml(c,small){
 }
 async function sbRpc(fn,body){
   var resp=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
-  if(!resp.ok)throw new Error("Supabase 回覆 "+resp.status);
+  if(!resp.ok)throw new Error(t("supabaseReply")+resp.status);
   return await resp.json();
 }
 
@@ -318,12 +321,12 @@ function bytesToB64url(bytes){
   return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 async function gunzipText(bytes){
-  if(typeof DecompressionStream==="undefined")throw new Error("呢個瀏覽器太舊，唔支援解壓 BD 碼，請用新版 Chrome / Edge / Safari。");
+  if(typeof DecompressionStream==="undefined")throw new Error(t("oldBrowser"));
   var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
   return await new Response(stream).text();
 }
 async function gzipBytes(text){
-  if(typeof CompressionStream==="undefined")throw new Error("呢個瀏覽器唔支援壓縮，整唔到完整資料連結。");
+  if(typeof CompressionStream==="undefined")throw new Error(t("noCompress"));
   var stream=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
@@ -333,12 +336,14 @@ async function decodePacked(packed){
   return JSON.parse(text);
 }
 function mergeLang(doc){
-  if(!isObj(doc))throw new Error(LANG==="en"?"Invalid BD data format.":"BD 資料格式唔啱。");
-  var base=String(doc.lang||"").slice(0,2);
+  if(!isObj(doc))throw new Error(t("invalid"));
+  var base=String(doc.lang||"").slice(0,2).toLowerCase();
+  var want=LANG.slice(0,2);
   var out={};
   Object.keys(doc).forEach(function(k){if(k!=="i18n")out[k]=doc[k]});
-  if(base===LANG||!isObj(doc.i18n))return out;
-  var loc=isObj(doc.i18n[LANG])?doc.i18n[LANG]:null;
+  if(base===want||!isObj(doc.i18n))return out;
+  var loc=null,chain=[want,"en","es","zh"];
+  for(var i=0;i<chain.length;i++){if(chain[i]!==base&&isObj(doc.i18n[chain[i]])){loc=doc.i18n[chain[i]];break}}
   if(!loc)return out;
   Object.keys(loc).forEach(function(k){if(loc[k]!=null&&k!=="i18n")out[k]=loc[k]});
   return out;
@@ -361,16 +366,16 @@ function extract(text){
   return null;
 }
 async function resolveInput(found){
-  if(!found)throw new Error("認唔到呢段內容。請貼短碼、官方連結、MSB1.… 完整碼，或者拖入匯出嘅 HTML 檔。");
+  if(!found)throw new Error(t("unknown"));
   if(found.type==="short"){
     currentCode=null;currentShortId=found.value;
     var data;
     try{data=await sbRpc("get_build",{p_id:found.value})}
-    catch(e){throw new Error("連唔到短連結伺服器，或者短連結表未建立。")}
-    if(!data)throw new Error("搵唔到短連結「"+found.value+"」。");
+    catch(e){throw new Error(t("shortServerFail"))}
+    if(!data)throw new Error(t("shortNotFound")+found.value+"」。");
     var inner2=extract(String(data));
     if(inner2&&inner2.type==="packed"){currentPacked=inner2.value;return mergeZh(await decodePacked(inner2.value))}
-    throw new Error("短連結入面嘅 BD 資料認唔到。");
+    throw new Error(t("shortInvalid"));
   }
   currentShortId=null;
   if(found.type==="packed"){
@@ -395,13 +400,13 @@ async function resolveInput(found){
     try{resp=await fetch("https://relay.midgardsurvivors.com/b/"+encodeURIComponent(found.value))}
     catch(e){lastErr=e;resp=null}
   }
-  if(!resp)throw new Error("連唔到官方 relay。可以直接開 https://relay.midgardsurvivors.com/b/"+found.value+" 全選複製，貼返入嚟一樣睇到；或者拖入匯出嘅 HTML 檔。")
-  if(!resp.ok)throw new Error("搵唔到短碼「"+found.value+"」（relay 回覆 "+resp.status+"）。請檢查有冇打錯，或者改用匯出檔案。");
+  if(!resp)throw new Error(t("relayFail")+"https://relay.midgardsurvivors.com/b/"+found.value+t("relayFail2"))
+  if(!resp.ok)throw new Error(t("codeNotFound")+found.value+t("codeNotFound2")+resp.status+t("codeNotFound3"));
   var text=(await resp.text()).trim();
   var inner=extract(text);
   if(inner&&inner.type==="packed"){currentPacked=inner.value;return mergeZh(await decodePacked(inner.value))}
   if(inner&&inner.type==="json")return mergeZh(inner.value);
-  throw new Error("relay 回覆嘅內容認唔到，可能短碼已失效。");
+  throw new Error(t("relayInvalid"));
 }
 
 /* ---------- 連結 ---------- */
@@ -435,7 +440,7 @@ async function refreshLink(){
       if(!currentSlim)currentSlim=await slimPacked(currentDoc);
       currentPacked=currentSlim;
       var id=await sbRpc("save_build",{p_data:currentSlim});
-      if(!id)throw new Error("短連結生成失敗");
+      if(!id)throw new Error(t("shortGenFail"));
       currentShortId=String(id);
       linkOut.value=makeLink("b="+currentShortId);
       linkNote.textContent=t("shortMade");
@@ -551,7 +556,7 @@ function render(doc){
   if(doc.ver)h+='<span class="chip">'+t("version")+' '+esc(doc.ver)+'</span>';
   if(doc.at){
     var d=new Date(Number(doc.at)*1000);
-    if(!isNaN(d))h+='<span class="chip">'+esc(d.toLocaleString(LANG==="en"?"en-GB":"zh-Hant",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}))+"</span>";
+    if(!isNaN(d))h+='<span class="chip">'+esc(d.toLocaleString(LANG==="zh_TW"?"zh-Hant":LANG,{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}))+"</span>";
   }
   h+="</div>";
   var runChips=[];
@@ -747,9 +752,9 @@ function render(doc){
   var textHtml="";
   if(arr(doc.text_sections).length){
     textHtml=doc.text_sections.map(function(sec){
-      var title=sec.title==="pdf"?t("pdfTextTitle"):(t(sec.title+"H")||sec.title);
+      var title=t(sec.title+"H");if(title===sec.title+"H")title=sec.title;
       var inner='<div class="grid compact">'+arr(sec.entries).map(function(c){return cardHtml(c)}).join("")+"</div>";
-      return sectionHtml("pdf-"+esc(sec.title),title,arr(sec.entries).length||null,inner);
+      return sectionHtml("text-"+esc(sec.title),title,arr(sec.entries).length||null,inner);
     }).join("");
   }
   var sections="";
@@ -767,7 +772,6 @@ function render(doc){
   sections+=sectionHtml("auto",t("autoH"),null,addToc("auto",t("auto"),autoHtml));
 
   if(toc.length)h+='<nav class="toc">'+toc.map(function(t){return '<a href="#'+t[0]+'">'+esc(t[1])+"</a>"}).join("")+"</nav>";
-  if(doc.pdf_source)h+='<div class="card" style="margin:12px 0"><div class="desc">'+esc(t("pdfParsedNote"))+"</div></div>";
   h+=sections+textHtml;
   resultEl.innerHTML=h;
   resultEl.classList.add("show");
@@ -807,416 +811,10 @@ $("exampleBtn").addEventListener("click",function(){input.value="CW16EGMV";loadT
 
 /* 檔案拖放 */
 
-/* ---------- PDF 匯入 ---------- */
-var pdfJsPromise=null;
-function loadPdfJs(){
-  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
-  if(pdfJsPromise)return pdfJsPromise;
-  pdfJsPromise=new Promise(function(resolve,reject){
-    var sc=document.createElement("script");
-    sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-    sc.onload=function(){
-      try{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}catch(e){}
-      resolve(window.pdfjsLib);
-    };
-    sc.onerror=function(){pdfJsPromise=null;reject(new Error("pdf.js load failed"))};
-    document.head.appendChild(sc);
-  });
-  return pdfJsPromise;
-}
-async function pdfExtractPdfJs(buf){
-  var lib=await loadPdfJs();
-  var doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;
-  var parts=[];
-  try{
-    var md=await doc.getMetadata();
-    if(md&&md.info){["Title","Subject","Keywords","Creator"].forEach(function(k){if(md.info[k])parts.push(String(md.info[k]))})}
-  }catch(e){}
-  for(var i=1;i<=doc.numPages;i++){
-    var page=await doc.getPage(i);
-    var tc=await page.getTextContent();
-    var line="";
-    tc.items.forEach(function(it){
-      line+=it.str+(it.hasEOL?"\n":" ");
-    });
-    parts.push(line);
-    try{
-      var anns=await page.getAnnotations();
-      anns.forEach(function(a){if(a&&a.url)parts.push(a.url)});
-    }catch(e){}
-  }
-  return parts.join("\n");
-}
-function pdfUnescapeStr(x){
-  return x.replace(/\\(n|r|t|b|f|\(|\)|\\|[0-7]{1,3})/g,function(m,g){
-    if(g==="n")return "\n";if(g==="r")return "\r";if(g==="t")return "\t";
-    if(g==="b")return "\b";if(g==="f")return "\f";
-    if(g==="("||g===")"||g==="\\")return g;
-    return String.fromCharCode(parseInt(g,8));
-  });
-}
-function pdfHexToText(hex){
-  hex=hex.replace(/\s+/g,"");
-  if(hex.length%2)hex+="0";
-  var bytes=[];
-  for(var i=0;i<hex.length;i+=2)bytes.push(parseInt(hex.substr(i,2),16));
-  if(bytes.length>=2&&bytes[0]===0xFE&&bytes[1]===0xFF){
-    var out="";
-    for(var j=2;j+1<bytes.length;j+=2)out+=String.fromCharCode((bytes[j]<<8)|bytes[j+1]);
-    return out;
-  }
-  return bytes.map(function(b){return String.fromCharCode(b)}).join("");
-}
-async function pdfInflate(bytes,format){
-  var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-async function pdfExtractFallback(buf){
-  var bytes=new Uint8Array(buf);
-  var raw="";
-  for(var i=0;i<bytes.length;i+=0x8000)raw+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
-  var parts=[];
-  /* metadata 等未壓縮字串 + 連結 */
-  var sm,sre=/\((?:\\.|[^\\()])*\)/g;
-  while((sm=sre.exec(raw))!==null){var v=pdfUnescapeStr(sm[0].slice(1,-1));var ok=v.replace(/[^\x20-\x7E\u3000-\u9FFF\uF900-\uFAFF]/g,"");if(v.trim()&&ok.length>=v.length*0.85)parts.push(v)}
-  var urls=raw.match(/https?:\/\/[^\s<>"')\]]+/g);
-  if(urls)parts.push(urls.join("\n"));
-  var re=/stream\r?\n([\s\S]*?)\r?\nendstream/g,m;
-  while((m=re.exec(raw))!==null){
-    var start=m.index+m[0].indexOf(m[1]);
-    var chunk=bytes.subarray(start,start+m[1].length);
-    var inflated=null;
-    for(var f=0;f<2&&!inflated;f++){
-      try{inflated=await pdfInflate(chunk,f===0?"deflate":"deflate-raw")}catch(e){}
-    }
-    if(!inflated)continue;
-    var txt="";
-    for(var j=0;j<inflated.length;j+=0x8000)txt+=String.fromCharCode.apply(null,inflated.subarray(j,j+0x8000));
-    var strs=[];
-    sre.lastIndex=0;
-    while((sm=sre.exec(txt))!==null)strs.push(pdfUnescapeStr(sm[0].slice(1,-1)));
-    var hre=/<([0-9A-Fa-f\s]{4,})>/g;
-    while((sm=hre.exec(txt))!==null){try{strs.push(pdfHexToText(sm[1]))}catch(e){}}
-    if(strs.length)parts.push(strs.join(" "));
-    var u2=txt.match(/https?:\/\/[^\s<>"')\]]+/g);
-    if(u2)parts.push(u2.join("\n"));
-  }
-  return parts.join("\n");
-}
-async function pdfExtractText(file){
-  var buf=await file.arrayBuffer();
-  try{
-    var t1=await pdfExtractPdfJs(buf);
-    if(t1&&t1.trim())return t1;
-  }catch(e){}
-  return await pdfExtractFallback(buf);
-}
-/* 喺 PDF 文字入面搵 BD：短連結 / MSB1（可跨行）/ 連結 / 官方短碼 */
-function findInPdfText(text){
-  if(!text)return null;
-  var m=text.match(/#b=([A-Za-z0-9]{8})\b/)||text.match(/\bb=([A-Za-z0-9]{8})\b/);
-  if(m)return{type:"short",value:m[1]};
-  var ms=text.match(/MSB1\.[A-Za-z0-9_-]+(?:[ \t\r\n]+[A-Za-z0-9_-]+)*/g);
-  if(ms){
-    var cands=[];
-    ms.forEach(function(hit){
-      var chunks=hit.slice(5).split(/\s+/).filter(Boolean);
-      for(var n=chunks.length;n>=1;n--){
-        var c="MSB1."+chunks.slice(0,n).join("");
-        if(c.length>25&&cands.indexOf(c)<0)cands.push(c);
-      }
-    });
-    cands.sort(function(a,b){return b.length-a.length});
-    if(cands.length)return{type:"packedCandidates",values:cands.slice(0,40)};
-  }
-  var urls=text.match(/https?:\/\/[^\s<>"')\]]+/g)||[];
-  for(var i=0;i<urls.length;i++){
-    var f=extract(urls[i]);
-    if(f)return f;
-  }
-  m=text.match(/\/b\/([A-Za-z0-9]{6,12})\b/)||text.match(/build\/#\/?([A-Za-z0-9]{6,12})\b/);
-  if(m)return{type:"code",value:m[1].toUpperCase()};
-  m=text.match(/(?:BD|build|短碼|code)[^A-Za-z0-9]{0,12}([A-Z0-9]{8})\b/i);
-  if(m)return{type:"code",value:m[1].toUpperCase()};
-  return null;
-}
-function showPdfText(text){
-  var clean=String(text||"").replace(/https?:\/\/[^\s]+/g," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
-  $("pdfTitle").textContent=t("pdfTextTitle");
-  $("pdfText").textContent=clean?clean.slice(0,12000):t("pdfEmpty");
-  $("pdfBox").classList.add("show");
-}
-function hidePdfText(){$("pdfBox").classList.remove("show")}
-/* PDFTEXT-BEGIN */
-/* PDF 可見文字 -> 結構化 BD（冇 MSB1 都生成到顯示 + 短連結） */
-var PDF_HEADINGS=[
- ["gear",["裝備與潛能","裝備","Equipment & Potentials","Equipment","Gear"]],
- ["skills",["技能","Skills"]],
- ["copies",["抄襲技能","Plagiarized Skills","Copied Skills"]],
- ["pacts",["契約・誓約・寵物","契約·誓約·寵物","契約","誓約","寵物","Pacts · Oaths · Pets","Pacts","Oaths","Pets"]],
- ["cards",["本局卡片","Run Cards","Cards"]],
- ["album",["永恆卡片冊","永恆卡片","Eternal Card Album","Eternal Cards"]],
- ["stats",["屬性","Stats","Attributes"]],
- ["sheet",["面板數值","面板","Character Sheet","Sheet"]],
- ["bonus",["加成來源","Bonus Sources","Bonuses"]],
- ["dmg",["傷害報告","傷害","Damage Report","Damage"]],
- ["buffs",["料理・祭壇・增益","料理·祭壇·增益","增益","Food · Altars · Buffs","Buffs"]],
- ["auto",["自動選技順序","自動選技","Auto Skill Order","Auto Skills"]]
-];
-var PDF_SLOTS=["武器","副手","盾牌","頭部","頭飾","頭","臉部","臉","嘴部","身體","盔甲","披風","鞋子","鞋","飾品","嘴巴","鎧甲","披肩","翅膀","靈魂","戒指","項鏈","手套","Weapon","Off-hand","Shield","Head","Face","Mouth","Body","Armor","Cape","Shoes","Accessory","Ring","Necklace","Gloves"];
-function pdfCleanLine(s){
-  return String(s||"").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim();
-}
-function pdfHeadingOf(line){
-  var s=pdfCleanLine(line).replace(/[：:]\s*$/,"");
-  /* 標題後可跟數量：裝備與潛能 12件 / Skills 11 */
-  s=s.replace(/\s*\d+\s*(件|個|種|張|items?|types?|sheets?)?$/i,"").trim();
-  for(var i=0;i<PDF_HEADINGS.length;i++){
-    var names=PDF_HEADINGS[i][1];
-    for(var j=0;j<names.length;j++)if(s===names[j])return PDF_HEADINGS[i][0];
-  }
-  return null;
-}
-function pdfIsTagLine(s){
-  return /^(卡片|被動|主動|進化|技能|契約|誓約|寵物|料理|祭壇|增益|傳說|獨特|稀有|普通|Card|Passive|Active|Evolved|Skill|Pact|Oath|Pet|Food|Altar|Buff|Legendary|Unique)\s*[·・|]/.test(s)
-    ||/^(格雷的契約|Hel 契約)$/.test(s);
-}
-function pdfIsMetaLine(s){
-  return /^(鑲在|覺醒|星級|星辰|永恆卡片|目前|等級\s*[SABCDE]|★|套裝|Socketed in|Awakening|Star|Eternal|Current|Grade\s*[SABCDE]|Set\b)/i.test(s)
-    ||/^[+＋-]?\d/.test(s)&&/[％%]/.test(s)&&s.length<90;
-}
-function pdfEntryFrom(lines){
-  var e={title:"",tag:"",desc:"",lines:[],foot:[]};
-  var desc=[];
-  lines.forEach(function(s){
-    if(!e.title){e.title=s;return}
-    if(!e.tag&&pdfIsTagLine(s)){e.tag=s;return}
-    var m=s.match(/^([^：:]{1,24})[：:]\s*(.+)$/);
-    if(/^(鑲在|覺醒|星級|目前|Socketed in|Awakening|Current)/i.test(s)){e.foot.push([s]);return}
-    if(m&&!/https?/i.test(m[1])){e.lines.push([pdfCleanLine(m[1]),pdfCleanLine(m[2])]);return}
-    if(/^(永恆卡片|星辰|Eternal|Stars?)\b/i.test(s)){
-      var mm=s.match(/^(\S+)\s+(.+)$/);
-      if(mm)e.lines.push([mm[1],mm[2]]);else e.foot.push([s]);
-      return;
-    }
-    if(pdfIsMetaLine(s)&&desc.length){e.foot.push([s]);return}
-    desc.push(s);
-  });
-  e.desc=desc.join("\n");
-  if(!e.desc)delete e.desc;
-  if(!e.tag)delete e.tag;
-  if(!e.lines.length)delete e.lines;
-  if(!e.foot.length)delete e.foot;
-  return e;
-}
-/* 將一段文字切成條目：新條目 = 標題行，之後跟 tag 行（卡片・武器 / 被動・Lv n）
-   或標題本身係卡片名 / +N 裝備名 [n] / 技能名後跟 Lv */
-function pdfSplitEntries(lines,section){
-  var entries=[],cur=null;
-  function flush(){if(cur&&cur.length)entries.push(pdfEntryFrom(cur));cur=null}
-  for(var i=0;i<lines.length;i++){
-    var s=lines[i],next=lines[i+1]||"";
-    var titleLike=
-      /卡片\s*(×|x)?\s*\d*$/.test(s)||/Card\s*(×|x)?\s*\d*$/i.test(s)||
-      /^[+＋]\d+\s+.+\[\d+\]/.test(s)||
-      pdfIsTagLine(next)||
-      (section==="pacts"&&/契約$|誓約$/.test(s));
-    /* 已有條目且呢行似新標題、上一行唔係未完嘅描述，先切 */
-    if(cur&&cur.length>=2&&titleLike&&!pdfIsTagLine(s)&&!/^(鑲在|覺醒|星級|永恆|星辰|目前)/.test(s)){
-      flush();
-    }
-    if(!cur)cur=[];
-    cur.push(s);
-  }
-  flush();
-  return entries.filter(function(e){return e.title});
-}
-function pdfParseHero(lines,fileName){
-  var hero={name:"",class_name:"",title:""};
-  var fm=String(fileName||"").replace(/\.pdf$/i,"").split(/\s+-\s+/);
-  if(fm.length>=4&&/midgard/i.test(fm[0])){
-    hero.class_name=fm[1].trim();hero.name=fm[2].trim();hero.stage_name=fm.slice(3).join(" - ").trim();
-  }
-  var text=lines.join("\n");
-  var m=text.match(/(?:等級|Level)\s*[:：]?\s*Lv\.?\s*([\d,]+)/i)||text.match(/\bLv\.?\s*([\d,]+)/i);
-  if(m)hero.level=parseInt(m[1].replace(/,/g,""),10);
-  m=text.match(/(?:職業等級|Class Level)\s*[:：]?\s*([\d,]+)/i);
-  if(m)hero.class_level=parseInt(m[1].replace(/,/g,""),10);
-  m=text.match(/(?:轉生|Rebirth)\s*[:：]?\s*(\d+)/i);
-  if(m)hero.rebirth=parseInt(m[1],10);
-  /* 標題區：第一個非空行係名，第二行 title · class */
-  var head=lines.filter(function(s){return s&&!/midgard survivors/i.test(s)});
-  if(!hero.name&&head.length)hero.name=head[0].slice(0,40);
-  for(var i=0;i<Math.min(head.length,6);i++){
-    var parts=head[i].split(/\s*[·・]\s*/);
-    if(parts.length>=2&&head[i]!==hero.name&&head[i].length<60){
-      if(!hero.title)hero.title=parts[0];
-      if(!hero.class_name)hero.class_name=parts[parts.length-1];
-      break;
-    }
-  }
-  if(hero.title===hero.class_name)hero.title="";
-  return hero;
-}
-function pdfParseRun(lines){
-  var run={},text=lines.join("\n"),m;
-  m=text.match(/(地獄|Hell)\s*(\d+)/i);if(m)run.danger_name=m[1]+" "+m[2];
-  m=text.match(/(?:擊殺|Kills?)\s*[:：]?\s*([\d,]+)/i);if(m)run.kills=parseInt(m[1].replace(/,/g,""),10);
-  m=text.match(/(?:金錢|Zeny)\s*[:：]?\s*([\d,]+)/i);if(m)run.zeny=parseInt(m[1].replace(/,/g,""),10);
-  m=text.match(/MVP\s*[:：]?\s*([\d,]+)/i);if(m)run.mvps=parseInt(m[1].replace(/,/g,""),10);
-  m=text.match(/(?:誓約點|誓約|Oath)\s*[:：]?\s*(\d+)/i);if(m)run.oath=parseInt(m[1],10);
-  if(/勝利|Victory/i.test(text))run.victory=true;
-  if(/無盡|Endless/i.test(text))run.endless=true;
-  if(/狂熱|Frenzy/i.test(text))run.frenzy=true;
-  return run;
-}
-function parsePdfTextBuild(text,fileName){
-  var raw=String(text||"").slice(0,300000);
-  var lines=raw.split(/\r?\n/).map(pdfCleanLine).filter(function(s){
-    return s&&!/^https?:\/\//i.test(s)&&!/^MSB1\./.test(s);
-  });
-  if(lines.length<3)return null;
-  /* 分段 */
-  var sections={},order=[],curKey="_head";
-  sections[curKey]=[];order.push(curKey);
-  lines.forEach(function(s){
-    var h=pdfHeadingOf(s);
-    if(h){curKey=h;if(!sections[curKey]){sections[curKey]=[];order.push(curKey)}return}
-    sections[curKey].push(s);
-  });
-  var doc={lang:"zh",pdf_source:true,hero:pdfParseHero(sections._head.concat(lines.slice(0,12)),fileName),
-    run:pdfParseRun(sections._head),gear:[],skills:[],cards:[],album:[],pacts:[],buffs:[],copies:[],sheet:[],text_sections:[]};
-  if(doc.hero.stage_name){doc.run.stage_name=doc.hero.stage_name;delete doc.hero.stage_name}
-  order.forEach(function(key){
-    if(key==="_head")return;
-    var ls=sections[key];
-    if(!ls.length)return;
-    if(key==="gear"){
-      /* 裝備：slot 行開新件；鑲嵌卡片 之後係卡 */
-      var items=[],item=null,inCards=false,cardLines=null;
-      function flushCard(){
-        if(item&&cardLines&&cardLines.length)item.cards.push(pdfEntryFrom(cardLines));
-        cardLines=null;
-      }
-      function flushItem(){flushCard();if(item)items.push(item);item=null;inCards=false}
-      ls.forEach(function(s,idx){
-        var nxt=ls[idx+1]||"";
-        var slot=(PDF_SLOTS.indexOf(s)>=0&&(/^[+＋]\d+\s/.test(nxt)||/\[\d+\]\s*$/.test(nxt)||pdfIsTagLine(ls[idx+2]||"")))?s:null;
-        var sockHead=/^(鑲嵌卡片|Socketed cards?)$/i.test(s);
-        if(slot&&(ls[idx+1]||"")){flushItem();item={slot_name:slot,item:{title:""},cards:[]};return}
-        if(sockHead){inCards=true;return}
-        if(!item)item={slot_name:"",item:{title:""},cards:[]};
-        if(inCards){
-          var newCard=/卡片\s*$/.test(s)||/Card\s*$/i.test(s)||pdfIsTagLine(ls[idx+1]||"");
-          if(cardLines&&cardLines.length>=2&&newCard&&!pdfIsTagLine(s))flushCard();
-          if(!cardLines)cardLines=[];
-          cardLines.push(s);return;
-        }
-        if(!item.item.title&&!/^(鑲嵌|Socketed)/i.test(s)){item.item.title=s;return}
-        var e=pdfEntryFrom([item.item.title,s]);
-        if(e.tag&&!item.item.tag)item.item.tag=e.tag;
-        if(e.desc)item.item.desc=(item.item.desc?item.item.desc+"\n":"")+e.desc;
-        if(e.lines)item.item.lines=(item.item.lines||[]).concat(e.lines);
-        if(e.foot)item.item.foot=(item.item.foot||[]).concat(e.foot);
-      });
-      flushItem();
-      doc.gear=items.filter(function(g){return g.item.title}).map(function(g){
-        g.sockets=g.cards.length;return g;
-      });
-      return;
-    }
-    if(key==="skills"||key==="copies"){
-      var ents=pdfSplitEntries(ls,key);
-      if(key==="skills"){
-        doc.skills=ents.map(function(e){
-          var lv=null,m=(e.tag||"").match(/Lv\.?\s*(\d+)/i)||e.title.match(/\bLv\.?\s*(\d+)/i);
-          if(m)lv=parseInt(m[1],10);
-          return{lv:lv,evolved:/EX|進化|覺醒技能/.test((e.tag||"")+e.title),card:e};
-        });
-      }else doc.copies=ents;
-      return;
-    }
-    if(key==="cards"||key==="album"){
-      var list=pdfSplitEntries(ls,key).map(function(e){
-        var n=null,m=(e.tag||"").match(/[×x]\s*(\d+)/i)||e.title.match(/[×x]\s*(\d+)\s*$/i);
-        if(m)n=parseInt(m[1],10);
-        e.title=e.title.replace(/\s*[×x]\s*\d+\s*$/i,"");
-        return{n:n,card:e};
-      });
-      doc[key]=list;return;
-    }
-    if(key==="pacts"||key==="buffs"){doc[key]=pdfSplitEntries(ls,key);return}
-    if(key==="stats"||key==="sheet"||key==="bonus"||key==="dmg"||key==="auto"){
-      /* 數值段：k：v 或 k v 行入 sheet，其餘保留做文字段 */
-      var rest=[];
-      ls.forEach(function(s){
-        var m=s.match(/^([^：:]{1,30})[：:]\s*(.+)$/);
-        if(m)doc.sheet.push([pdfCleanLine(m[1]),pdfCleanLine(m[2])]);
-        else{
-          var m2=s.match(/^(\S{1,20})\s+([+＋-]?\d[\d,.]*\s*[%％]?(?:\s*\/\s*\S+)?)$/);
-          if(m2)doc.sheet.push([m2[1],m2[2]]);
-          else rest.push(s);
-        }
-      });
-      if(rest.length)doc.text_sections.push({title:key,entries:pdfSplitEntries(rest,key)});
-      return;
-    }
-    doc.text_sections.push({title:key,entries:pdfSplitEntries(ls,key)});
-  });
-  /* 冇任何已知標題：成份文字按空行/條目做文字段，照樣生成 */
-  var structured=doc.gear.length+doc.skills.length+doc.cards.length+doc.album.length+doc.pacts.length+doc.sheet.length;
-  if(!structured){
-    var body=lines.slice(0,400);
-    doc.text_sections.push({title:"pdf",entries:pdfSplitEntries(body,"pdf")});
-  }
-  if(!doc.gear.length)delete doc.gear;
-  if(!doc.skills.length)delete doc.skills;
-  if(!doc.cards.length)delete doc.cards;
-  if(!doc.album.length)delete doc.album;
-  if(!doc.pacts.length)delete doc.pacts;
-  if(!doc.buffs.length)delete doc.buffs;
-  if(!doc.copies.length)delete doc.copies;
-  if(!doc.sheet.length)delete doc.sheet;
-  if(!doc.text_sections.length)delete doc.text_sections;
-  return doc;
-}
-/* PDFTEXT-END */
-async function loadPdfFile(file){
-  var text=await pdfExtractText(file);
-  var found=findInPdfText(text);
-  if(found&&found.type==="packedCandidates"){
-    for(var i=0;i<found.values.length;i++){
-      try{
-        await decodePacked(found.values[i]);
-        hidePdfText();
-        await loadFound({type:"packed",value:found.values[i]},file.name);
-        return;
-      }catch(e){}
-    }
-    found=null;
-  }
-  if(found){
-    hidePdfText();
-    await loadFound(found,file.name);
-    return;
-  }
-  var parsed=parsePdfTextBuild(text,file.name);
-  if(parsed){
-    hidePdfText();
-    await loadFound({type:"json",value:parsed},file.name);
-    setStatus(t("pdfParsed"),"ok");
-    return;
-  }
-  showPdfText(text);
-  setStatus(t("pdfNoCode"),"err");
-}
-
 async function loadFile(file){
   if(!file)return;
   setStatus(t("reading")+file.name+"…","busy");
   try{
-    if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){await loadPdfFile(file);return}
-    hidePdfText();
     var text=await file.text();
     var im=text.match(/window\.__ICONS__\s*=\s*(\{[\s\S]*?\});/);
     if(im){try{embeddedIcons=JSON.parse(im[1])||{}}catch(e){}}
